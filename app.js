@@ -13,6 +13,11 @@ if (window.EXTRA_LESSONS && window.EXTRA_LESSONS.length) {
     var drop = window.EXTRA_REMOVE || [];
     C.lessons = C.lessons.filter(function (l) { return drop.indexOf(l.id) < 0; }).concat(window.EXTRA_LESSONS);
 }
+if (window.EXTRA_TRACKS_REPLACE) {
+    Object.keys(window.EXTRA_TRACKS_REPLACE).forEach(function (mid) {
+        C.tracks = C.tracks.filter(function (tr) { return tr.module !== mid; }).concat(window.EXTRA_TRACKS_REPLACE[mid]);
+    });
+}
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
