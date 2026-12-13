@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var C = window.CONTENT;
+var C = window.CONTENT || JSON.parse(window.CONTENT_RAW);
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
