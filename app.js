@@ -110,7 +110,10 @@ function renderHome() {
             '<span class="hx-card-meta">' + (ready ? list.length + ' ' + u.lessons + ' · ' + u.progress + ' ' + done : esc(t(m.summary).slice(0, 120))) + '</span></span>' +
             '<span class="hx-status' + (ready ? ' is-done' : '') + '">' + (ready ? u.ready : u.soon) + '</span></button>';
     });
-    html += '</div><div class="hx-reset"><button type="button" class="hx-quiet" data-action="reset">' + u.reset + '</button></div>';
+    html += '</div>';
+    html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="all">' + (state.lang === 'ar' ? 'امتحان شامل (30 سؤال عشوائي)' : 'Comprehensive exam (30 random questions)') + '</button></div>';
+    html += attemptsBlock();
+    html += '<div class="hx-reset"><button type="button" class="hx-quiet" data-action="reset">' + u.reset + '</button></div>';
     return html;
 }
 function renderModule(id) {
@@ -139,6 +142,7 @@ function renderModule(id) {
         });
         html += '</div>';
     });
+    html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="' + esc(id) + '">' + (state.lang === 'ar' ? 'امتحان الموديول (15 سؤال عشوائي)' : 'Module exam (15 random questions)') + '</button></div>';
     return html;
 }
 function renderLesson(id) {
@@ -367,6 +371,7 @@ function render() {
     if (v.name === 'skills') body = renderSkills();
     if (v.name === 'project') body = renderProject();
     if (v.name === 'plan') body = renderPlan();
+    if (v.name === 'exam') body = renderExam();
     document.getElementById('main').innerHTML = body;
     document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.0، محدثة 13 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.0, updated 13 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
 }
@@ -382,8 +387,16 @@ document.addEventListener('click', function (event) {
         if (parts[0] === 'quiz') return go({ name: 'quiz', id: parts[1] });
         if (parts[0] === 'form') return go({ name: 'form', id: parts[1] });
     }
+    var action = el.getAttribute('data-action');
+    if (action === 'exam') { return startExam(el.getAttribute('data-scope')); }
+    if (action === 'exam-submit') { return submitExam(); }
     var pick = el.getAttribute('data-pick');
-    if (pick) { var p = pick.split(':'); state.answers[Number(p[0])] = Number(p[1]); return render(); }
+    if (pick) {
+        var p = pick.split(':');
+        if (state.view.name === 'exam') { state.exam.answers[Number(p[0])] = Number(p[1]); return render(); }
+        state.answers[Number(p[0])] = Number(p[1]);
+        return render();
+    }
     var rate = el.getAttribute('data-rate');
     if (rate) { var r = rate.split(':'); state.ratings[r[0]] = Number(r[1]); store.set('skills', state.ratings); return render(); }
     var stageId = el.getAttribute('data-stage');
@@ -937,6 +950,100 @@ function renderPlan() {
         html += '</div>';
     });
     return html;
+}
+
+
+/* ============================================================
+   Exams: module exam + comprehensive final exam, with attempts log
+   ============================================================ */
+function examPool(scope) {
+    var pool = [];
+    C.lessons.forEach(function (l) {
+        if (scope !== 'all' && l.module !== scope) return;
+        (l.quiz || []).forEach(function (q, qi) {
+            pool.push({ lid: l.id, qi: qi, q: q });
+        });
+    });
+    return pool;
+}
+function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+}
+function startExam(scope) {
+    var pool = examPool(scope);
+    var n = scope === 'all' ? Math.min(30, pool.length) : Math.min(15, pool.length);
+    var picked = shuffle(pool).slice(0, n).map(function (item) {
+        var order = shuffle(item.q.opts.map(function (_, i) { return i; }));
+        return { lid: item.lid, q: item.q, order: order, answer: order.indexOf(item.q.a) };
+    });
+    state.exam = { scope: scope, items: picked, answers: {}, result: null };
+    go({ name: 'exam' });
+}
+function examScore() {
+    var e = state.exam, right = 0;
+    e.items.forEach(function (it, i) { if (e.answers[i] === it.answer) right++; });
+    return { right: right, total: e.items.length };
+}
+function submitExam() {
+    var e = state.exam;
+    var sc = examScore();
+    e.result = sc;
+    var log = store.get('attempts', []);
+    log.unshift({ ts: new Date().toISOString(), scope: e.scope, right: sc.right, total: sc.total });
+    store.set('attempts', log.slice(0, 50));
+    render();
+}
+function renderExam() {
+    var e = state.exam;
+    var ar = state.lang === 'ar';
+    if (!e) return '<h2>' + (ar ? 'امتحان' : 'Exam') + '</h2>';
+    var scopeName = e.scope === 'all' ? (ar ? 'امتحان شامل على كل التطبيق' : 'Comprehensive exam across the app')
+        : (ar ? 'امتحان موديول: ' : 'Module exam: ') + esc(t((C.modules.filter(function (m) { return m.id === e.scope; })[0] || {}).title));
+    var answered = e.items.every(function (_, i) { return e.answers[i] !== undefined; });
+    var html = '<h2>' + scopeName + '</h2>';
+    if (e.result) {
+        var pct = Math.round(e.result.right / e.result.total * 100);
+        html += '<div class="hx-result ' + (pct >= 70 ? 'is-right' : 'is-wrong') + '">' +
+            (ar ? 'نتيجتك: ' : 'Your score: ') + e.result.right + ' / ' + e.result.total + ' (' + pct + '%)</div>';
+    } else if (!answered) {
+        html += '<p class="caption">' + (ar ? 'جاوب على كل الأسئلة وبعدها اضغط صحّح. ترتيب الأسئلة والاختيارات عشوائي كل محاولة.' : 'Answer every question, then check. Question and option order is random each attempt.') + '</p>';
+    }
+    e.items.forEach(function (it, i) {
+        var picked = e.answers[i];
+        var show = !!e.result;
+        html += '<div class="hx-q"><div class="hx-q-text">' + (i + 1) + '. ' + esc(t(it.q.q)) + '</div><div class="hx-opts">';
+        it.order.forEach(function (oi, pos) {
+            var opt = it.q.opts[oi];
+            var cls = 'hx-opt';
+            if (picked === pos) cls += ' is-picked';
+            if (show && pos === it.answer) cls += ' is-right';
+            if (show && picked === pos && pos !== it.answer) cls += ' is-wrong';
+            html += '<button type="button" class="' + cls + '" data-pick="' + i + ':' + pos + '">' + esc(t(opt)) + '</button>';
+        });
+        html += '</div>';
+        if (show) {
+            html += '<div class="hx-why"><strong>' + (ar ? 'الشرح: ' : 'Why: ') + '</strong>' + esc(t(it.q.why)) + '<div class="hx-term-src">' + esc(it.q.ref) + '</div></div>';
+        }
+        html += '</div>';
+    });
+    if (!e.result) html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam-submit">' + (ar ? 'صحّح الامتحان' : 'Check the exam') + '</button></div>';
+    else html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="' + e.scope + '">' + (ar ? 'محاولة جديدة' : 'New attempt') + '</button> <button type="button" class="hx-quiet" data-go="home">' + (ar ? 'رجوع' : 'Back') + '</button></div>';
+    return html;
+}
+function attemptsBlock() {
+    var log = store.get('attempts', []);
+    if (!log.length) return '';
+    var ar = state.lang === 'ar';
+    var rows = log.slice(0, 5).map(function (a) {
+        var scope = a.scope === 'all' ? (ar ? 'شامل' : 'comprehensive') : a.scope;
+        return '<li>' + a.right + '/' + a.total + ' — ' + esc(scope) + ' — ' + esc(a.ts.slice(0, 10)) + '</li>';
+    }).join('');
+    return '<h2>' + (ar ? 'آخر المحاولات' : 'Recent attempts') + '</h2><ul class="bullets">' + rows + '</ul>';
 }
 
 
