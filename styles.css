@@ -429,3 +429,11 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
 .hx-fmea td,.hx-fmea th{font-size:var(--fs-xs);vertical-align:top}
 .hx-fmea tr.is-hot td{background:var(--c-warn-weak)}
 .hx-rpn{font-weight:700}
+
+/* --- worked HACCP plan --- */
+.hx-plancard{margin:var(--sp-3) 0;border-color:var(--c-brand)!important}
+.hx-plan-section{border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-surface);padding:var(--sp-3);margin:var(--sp-3) 0}
+.hx-plan-head{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;justify-content:space-between;margin-bottom:var(--sp-2)}
+.hx-plan-head h3{margin:0;font-size:var(--fs-md)}
+.hx-plan-locked{border:1px dashed var(--c-line-strong);border-radius:var(--r-md);padding:var(--sp-3);background:var(--c-surface-2)}
+.hx-plan-locked p{margin:0 0 var(--sp-1);font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.8}
