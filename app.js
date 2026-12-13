@@ -124,7 +124,7 @@ function renderLesson(id) {
     html += '<h2>' + esc(t(lesson.title)) + '</h2><p class="goal">' + esc(t(lesson.goal)) + '</p>';
     html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(r) + '</span>'; }).join('') + '</div>';
     html += blocks(lesson.blocks);
-    if (EXTRA[id]) html += blocks(EXTRA[id]);
+    if (typeof EXTRA !== 'undefined' && EXTRA[id]) html += blocks(EXTRA[id]);
     html += '<div class="callout note"><h4>' + u.factory + '</h4><p>' + esc(t(lesson.factory)) + '</p></div>';
     if (form) html += '<div class="hx-formlink"><div class="hx-formlink-text">' + u.formFor + '</div><button type="button" class="hx-primary" data-go="form:' + form.id + '">' + u.openForm + ': ' + esc(t(form.title)) + '</button></div>';
     html += '<div class="hx-cta"><button type="button" class="hx-primary" data-go="quiz:' + id + '">' + (isDone(id) ? u.retake : u.startQuiz) + '</button></div>';
@@ -409,7 +409,7 @@ document.addEventListener('input', function (event) {
     data[parts[1]][Number(parts[2])][parts[3]] = event.target.value;
     store.set('project.' + parts[0], data);
 });
-render();
+
 
 /* ============================================================
    Diagrams: fishbone (Ishikawa) + process flowchart
@@ -866,4 +866,6 @@ function renderFmea(b) {
         '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
 }
 
+
+render();
 })();
