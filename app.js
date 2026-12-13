@@ -61,6 +61,14 @@ function blocks(list) {
         if (b.t === 'ol') return '<ol>' + b.items.map(function (i) { return '<li>' + esc(t(i)) + '</li>'; }).join('') + '</ol>';
         if (b.t === 'flow') return (b.caption ? '<div class="caption">' + esc(t(b.caption)) + '</div>' : '') + '<ol>' + b.items.map(function (i) { return '<li>' + esc(t(i)) + '</li>'; }).join('') + '</ol>';
         if (b.t === 'note') return '<div class="callout ' + (b.tone || 'note') + '"><h4>' + esc(t(b.title)) + '</h4><p>' + esc(t(b)) + '</p></div>';
+        if (b.t === 'fivewhy') return renderFiveWhy(b);
+        if (b.t === 'checklist') return renderChecklist(b);
+        if (b.t === 'histogram') return renderHistogram(b);
+        if (b.t === 'pareto') return renderPareto(b);
+        if (b.t === 'scatter') return renderScatter(b);
+        if (b.t === 'control') return renderControl(b);
+        if (b.t === 'riskmatrix') return renderRiskMatrix(b);
+        if (b.t === 'fmea') return renderFmea(b);
         if (b.t === 'fishbone') return renderFishbone(b);
         if (b.t === 'flowchart') return renderFlowchart(b);
         if (b.t === 'table') return '<div class="caption">' + esc(t(b.caption)) + '</div><div class="tablewrap"><table class="plain"><thead><tr>' + b.head.map(function (h) { return '<th>' + esc(t(h)) + '</th>'; }).join('') + '</tr></thead><tbody>' + b.rows.map(function (row) { return '<tr>' + row.map(function (cell) { return '<td>' + esc(t(cell)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
@@ -538,11 +546,324 @@ function renderFlowchart(b) {
 }
 
 var EXTRA = {
-    c2: [{ t: 'fishbone', data: FISH }],
-    ci2: [{ t: 'fishbone', data: FISH }],
+    c2: [{ t: 'fivewhy', data: FIVEWHY }, { t: 'fishbone', data: FISH }],
+    ci2: [{ t: 'fishbone', data: FISH }, { t: 'histogram', data: HIST }, { t: 'pareto', data: PARETO }, { t: 'scatter', data: SCATTER }],
+    ci3: [{ t: 'control', data: CONTROL }],
+    r2: [{ t: 'riskmatrix', data: RISKMATRIX }],
+    ci5: [{ t: 'fmea', data: FMEA }],
+    a1: [{ t: 'checklist', data: CHECKLIST }],
     s4: [{ t: 'flowchart', data: FLOW }],
     s5: [{ t: 'flowchart', data: FLOW }]
 };
 var PROJECT_FLOW = { t: 'flowchart', data: FLOW };
+
+
+/* ============================================================
+   Worked examples of the quality tools (SVG / CSS, offline)
+   ============================================================ */
+function svgWrap(w, h, inner, label, cls) {
+    return '<div class="hx-svgwrap ' + (cls || '') + '"><svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + svgEsc(label) + '">' + inner + '</svg></div>';
+}
+function legendDot(color, text) { return '<span class="hx-leg"><i style="background:' + color + '"></i>' + svgEsc(text) + '</span>'; }
+
+var FIVEWHY = {
+    title: pair('مثال منفّذ: 5 Whys على شكوى قطعة بلاستيك في الجبن', 'Worked example: 5 Whys on a plastic piece complaint in cheese'),
+    problem: pair('المشكلة: العميل لقى قطعة بلاستيك صغيرة في عبوة موتزاريلا 2 كجم.', 'Problem: a customer found a small plastic piece in a 2 kg mozzarella pack.'),
+    chain: [
+        { q: pair('ليه لقينا قطعة بلاستيك في المنتج؟', 'Why did we find a plastic piece in the product?'), a: pair('لأن جزء من كشاط السير اتكسر وسقط على الخط.', 'Because part of the conveyor scraper broke and fell onto the line.') },
+        { q: pair('ليه الكشاط اتكسر؟', 'Why did the scraper break?'), a: pair('لأنه كان مستهلك وعدّى عمره الافتراضي.', 'Because it was worn out and past its service life.') },
+        { q: pair('ليه ما اتغيرش في وقته؟', 'Why was it not replaced in time?'), a: pair('لأن جدول الصيانة الوقائية ما كانش بيغطي الكشاطات.', 'Because the preventive maintenance schedule did not cover the scrapers.') },
+        { q: pair('ليه ما كانش مغطيها؟', 'Why did the schedule not cover them?'), a: pair('لأن نطاق الخطة اتعمل من كتالوج المورد مش من تحليل مخاطر الخط.', 'Because the plan scope was built from the supplier catalogue, not from the line hazard analysis.') },
+        { q: pair('ليه لسه ما اتصححش لحد دلوقتي؟', 'Why is that still not corrected?'), a: pair('لأن المراجعة السنوية للخطة بتراجع التنفيذ بس، ومش بتراجع النطاق.', 'Because the annual review checks execution only, not the scope.') }
+    ],
+    root: pair('السبب الجذري: نطاق خطة الصيانة الوقائية مش مبني على تحليل مخاطر الخط، ومفيش مراجعة دورية لنطاقه.', 'Root cause: the preventive maintenance scope is not built from the line hazard analysis, and nothing reviews that scope periodically.'),
+    actionTitle: pair('الإجراء (CAPA)', 'Action (CAPA)'),
+    actions: [
+        pair('توسيع نطاق الخطة ليشمل كل أجزاء التلامس القابلة للكسر (كشاطات، سكاكين، حشوات).', 'Extend the plan scope to every breakable contact part (scrapers, blades, gaskets).'),
+        pair('فحص شهري موثق للكشاطات مع صورة وتوقيع.', 'Documented monthly scraper inspection with photo and signature.'),
+        pair('مراجعة سنوية لنطاق الخطة نفسها، مش تنفيذها بس.', 'Annual review of the plan scope itself, not only its execution.'),
+        pair('تحديث سجل المخاطر وتحليل المخاطر ببند الأجسام الصلبة.', 'Update the hazard analysis and risk register with the foreign body item.')
+    ],
+    verify: pair('التحقق: 3 شهور بدون شكاوى أجسام غريبة + مراجعة سجل الفحص الشهري في التدقيق الداخلي القادم.', 'Verification: three months with no foreign body complaints, plus the monthly inspection log reviewed in the next internal audit.')
+};
+
+function renderFiveWhy(b) {
+    var d = b.data || FIVEWHY;
+    var rows = d.chain.map(function (step, i) {
+        var last = i === d.chain.length - 1;
+        return '<div class="hx-why' + (last ? ' is-root' : '') + '"><div class="hx-why-num">' + (i + 1) + '</div>' +
+            '<div class="hx-why-body"><div class="hx-why-q">' + svgEsc(step.q[state.lang]) + '</div>' +
+            '<div class="hx-why-a">' + svgEsc(step.a[state.lang]) + '</div></div></div>';
+    }).join('<div class="hx-why-link" aria-hidden="true">↓</div>');
+    var acts = d.actions.map(function (a) { return '<li>' + svgEsc(a[state.lang]) + '</li>'; }).join('');
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        '<p class="hx-diagram-lead">' + svgEsc(d.problem[state.lang]) + '</p>' +
+        '<div class="hx-whyflow">' + rows + '</div>' +
+        '<div class="hx-root"><div class="hx-root-head">' + svgEsc(d.root[state.lang]) + '</div></div>' +
+        '<div class="hx-diagram-sub">' + svgEsc(d.actionTitle[state.lang]) + '</div><ul class="hx-actions">' + acts + '</ul>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.verify[state.lang]) + '</div></div>';
+}
+
+var CHECKLIST = {
+    title: pair('قائمة فحص تدقيق داخلي متعبّية (مقتطف)', 'Completed internal audit checklist (extract)'),
+    lead: pair('8 بنود من قائمة تدقيق على خط الموتزاريلا، متعبّية بعلامات. بند واحد واقع (✗) وهو اللي بيتحول لعدم مطابقة.', 'Eight items from a mozzarella line audit checklist, marked. One item failed (✗) and becomes a nonconformity.'),
+    items: [
+        { area: pair('مباني', 'Buildings'), text: pair('الحوائط والأرضيات سليمة وبدون شروخ أو تقشير.', 'Walls and floors intact, no cracks or peeling.'), ok: true },
+        { area: pair('مباني', 'Buildings'), text: pair('فتحات التهوية بشبك سليم وبدون فتحات للدخول.', 'Ventilation openings screened, no entry points.'), ok: true },
+        { area: pair('معدات', 'Equipment'), text: pair('أسطح التلامس من ستانلس 316 ونظيفة بعد CIP.', 'Contact surfaces stainless 316 and clean after CIP.'), ok: true },
+        { area: pair('معايرة', 'Calibration'), text: pair('كل أجهزة القياس الحرجة معايرة وفي تاريخها.', 'All critical measuring devices calibrated and in date.'), ok: false,
+            note: pair('مقياس pH متأخر شهرين عن المعايرة (آخر معايرة 2026-08).', 'pH meter two months past calibration (last calibrated 2026-08).') },
+        { area: pair('نظافة', 'Hygiene'), text: pair('سجل التنظيف اليومي موقّع ومكتمل.', 'Daily cleaning record signed and complete.'), ok: true },
+        { area: pair('حساسية', 'Allergens'), text: pair('خط إنتاج خالي من مسببات حساسية غير معلنة، وتغيير المنتج موثق.', 'Line free of undeclared allergens, product changeover documented.'), ok: true },
+        { area: pair('تدريب', 'Training'), text: pair('كل العاملين على الخط عندهم تدريب موثق على الهاسب.', 'All line staff have documented HACCP training.'), ok: true },
+        { area: pair('سجلات', 'Records'), text: pair('سجلات نقاط التحكم الحرجة مكتملة وموقعة للوردية.', 'CCP records complete and signed for the shift.'), ok: true }
+    ],
+    result: pair('النتيجة: 7 بنود مطابقة وبند واحد غير مطابق. البند الواقع بيتسجل كعدم مطابقة تصحيحية مع موعد إغلاق ومسؤول.', 'Result: seven items conform, one does not. The failed item is logged as a corrective nonconformity with an owner and a closing date.')
+};
+
+function renderChecklist(b) {
+    var d = b.data || CHECKLIST;
+    var rows = d.items.map(function (it) {
+        return '<li class="hx-check' + (it.ok ? ' is-ok' : ' is-bad') + '">' +
+            '<span class="hx-check-mark" aria-hidden="true">' + (it.ok ? '✓' : '✗') + '</span>' +
+            '<span class="hx-check-body"><span class="hx-check-area">' + svgEsc(it.area[state.lang]) + '</span>' +
+            '<span class="hx-check-text">' + svgEsc(it.text[state.lang]) + '</span>' +
+            (it.note ? '<span class="hx-check-note">' + svgEsc(it.note[state.lang]) + '</span>' : '') + '</span></li>';
+    }).join('');
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        '<p class="hx-diagram-lead">' + svgEsc(d.lead[state.lang]) + '</p>' +
+        '<ul class="hx-checklist">' + rows + '</ul>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.result[state.lang]) + '</div></div>';
+}
+
+var HIST = {
+    title: pair('مدرج تكراري: أوزان عبوات 2 كجم (54 عبوة)', 'Histogram: 2 kg pack weights (54 packs)'),
+    target: pair('الهدف 2.00 كجم', 'Target 2.00 kg'),
+    meanLabel: pair('المتوسط 1.98 كجم', 'Mean 1.98 kg'),
+    xTitle: pair('الوزن (كجم)', 'Weight (kg)'),
+    yTitle: pair('عدد العبوات', 'Packs'),
+    note: pair('المدرج منزاح ناحية الأقل: المتوسط 1.98 كجم، يعني 20 جرام تحت الهدف، وفيه عبوات تحت الحد الأدنى. ده انزياح في الضبط مش مجرد عشوائية، فالتصرف هو ضبط ماكينة التعبئة مش شد الحزام بس.', 'The histogram is shifted low: mean 1.98 kg, 20 g under target, with packs below the lower limit. That is a setting shift, not random spread, so the action is to adjust the filler, not just tighten the belt.'),
+    bins: [{ x: '1.94', n: 4 }, { x: '1.96', n: 11 }, { x: '1.98', n: 19 }, { x: '2.00', n: 13 }, { x: '2.02', n: 5 }, { x: '2.04', n: 2 }, { x: '2.06', n: 0 }],
+    meanIndex: 2
+};
+
+function renderHistogram(b) {
+    var d = b.data || HIST;
+    var W = 420, H = 270, left = 34, right = 404, top = 24, bottom = 214;
+    var max = 20, plotW = right - left, plotH = bottom - top;
+    var bw = plotW / d.bins.length, gap = 8;
+    var g = '';
+    for (var t = 0; t <= max; t += 5) {
+        var y = bottom - (t / max) * plotH;
+        g += '<line x1="' + left + '" y1="' + y + '" x2="' + right + '" y2="' + y + '" stroke="var(--c-line)" stroke-width="1"/>' +
+            '<text x="' + (left - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="10" fill="var(--c-text-3)">' + t + '</text>';
+    }
+    d.bins.forEach(function (bin, i) {
+        var x = left + i * bw + gap / 2, w = bw - gap;
+        var h = (bin.n / max) * plotH;
+        var fill = i === d.meanIndex ? 'var(--c-accent)' : 'var(--c-brand-2)';
+        if (bin.n) g += '<rect x="' + x + '" y="' + (bottom - h) + '" width="' + w + '" height="' + h + '" rx="3" fill="' + fill + '"/>';
+        g += '<text x="' + (x + w / 2) + '" y="' + (bottom - h - 4) + '" text-anchor="middle" font-size="10" fill="var(--c-text-2)">' + (bin.n || '') + '</text>';
+        g += '<text x="' + (x + w / 2) + '" y="' + (bottom + 14) + '" text-anchor="middle" font-size="9.5" fill="var(--c-text-3)">' + bin.x + '</text>';
+    });
+    var tx = left + (2 / 7) * plotW + bw / 2;
+    g += '<line x1="' + tx + '" y1="' + top + '" x2="' + tx + '" y2="' + bottom + '" stroke="var(--c-err)" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    g += '<text x="' + tx + '" y="' + (top - 8) + '" text-anchor="middle" font-size="9.5" fill="var(--c-err)">' + svgEsc(d.target[state.lang]) + '</text>';
+    g += '<line x1="' + left + '" y1="' + bottom + '" x2="' + right + '" y2="' + bottom + '" stroke="var(--c-line-strong)" stroke-width="1.5"/>';
+    g += '<text x="' + ((left + right) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="var(--c-text-3)">' + svgEsc(d.xTitle[state.lang]) + '</text>';
+    g += '<text x="12" y="' + (top + plotH / 2) + '" text-anchor="middle" font-size="10" fill="var(--c-text-3)" transform="rotate(-90 12 ' + (top + plotH / 2) + ')">' + svgEsc(d.yTitle[state.lang]) + '</text>';
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        svgWrap(W, H, g, d.title[state.lang]) +
+        '<div class="hx-legend">' + legendDot('var(--c-brand-2)', state.lang === 'ar' ? 'عبوات' : 'packs') + legendDot('var(--c-accent)', d.meanLabel[state.lang]) + '</div>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
+}
+
+var PARETO = {
+    title: pair('باريتو: أسباب شكاوى مصنع الجبن (100 شكوى)', 'Pareto: cheese plant complaint causes (100 complaints)'),
+    note: pair('أول تلات أسباب = 85% من الشكاوى، والطعم اللاذع لوحده 62%. يعني معالجة الطعم اللاذع (بادئ/حموضة/تبريد) بتغطي أكبر جزء من المشكلة قبل أي حاجة تانية.', 'The first three causes account for 85% of complaints, and sharp taste alone is 62%. Fixing sharp taste (starter, acidity, cooling) covers most of the problem before anything else.'),
+    cumTitle: pair('التراكمي %', 'Cumulative %'),
+    items: [{ name: pair('طعم لاذع', 'Sharp taste'), n: 62 }, { name: pair('قوام/تكتل', 'Body/lumps'), n: 14 }, { name: pair('لون', 'Colour'), n: 9 }, { name: pair('رائحة', 'Odour'), n: 8 }, { name: pair('تعبئة', 'Packaging'), n: 4 }, { name: pair('أخرى', 'Other'), n: 3 }]
+};
+
+function renderPareto(b) {
+    var d = b.data || PARETO;
+    var W = 420, H = 280, left = 34, right = 386, top = 26, bottom = 214;
+    var plotW = right - left, plotH = bottom - top;
+    var total = d.items.reduce(function (n, i) { return n + i.n; }, 0);
+    var max = Math.max.apply(null, d.items.map(function (i) { return i.n; }));
+    var bw = plotW / d.items.length, gap = 10;
+    var g = '', cum = 0, pts = [];
+    for (var p = 0; p <= 100; p += 20) {
+        var y = bottom - (p / 100) * plotH;
+        g += '<line x1="' + left + '" y1="' + y + '" x2="' + right + '" y2="' + y + '" stroke="var(--c-line)" stroke-width="1"/>' +
+            '<text x="' + (left - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="9.5" fill="var(--c-text-3)">' + p + '</text>';
+    }
+    d.items.forEach(function (it, i) {
+        var x = left + i * bw + gap / 2, w = bw - gap, h = (it.n / max) * plotH;
+        g += '<rect x="' + x + '" y="' + (bottom - h) + '" width="' + w + '" height="' + h + '" rx="3" fill="var(--c-brand-2)"/>';
+        g += '<text x="' + (x + w / 2) + '" y="' + (bottom - h - 4) + '" text-anchor="middle" font-size="10" fill="var(--c-text-2)">' + it.n + '</text>';
+        var label = it.name[state.lang];
+        g += '<text x="' + (x + w / 2) + '" y="' + (bottom + 26) + '" text-anchor="middle" font-size="9" fill="var(--c-text-3)">' + svgEsc(label.slice(0, 9)) + '</text>';
+        cum += it.n;
+        pts.push([x + w / 2, bottom - (cum / total) * plotH]);
+    });
+    g += '<polyline fill="none" stroke="var(--c-accent)" stroke-width="2" points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '"/>';
+    pts.forEach(function (p) { g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.5" fill="var(--c-accent)"/>'; });
+    var y80 = bottom - 0.8 * plotH;
+    g += '<line x1="' + left + '" y1="' + y80 + '" x2="' + right + '" y2="' + y80 + '" stroke="var(--c-err)" stroke-width="1.2" stroke-dasharray="4 3"/>';
+    g += '<text x="' + (right - 2) + '" y="' + (y80 - 5) + '" text-anchor="end" font-size="9.5" fill="var(--c-err)">80%</text>';
+    g += '<line x1="' + left + '" y1="' + bottom + '" x2="' + right + '" y2="' + bottom + '" stroke="var(--c-line-strong)" stroke-width="1.5"/>';
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        svgWrap(W, H, g, d.title[state.lang]) +
+        '<div class="hx-legend">' + legendDot('var(--c-brand-2)', state.lang === 'ar' ? 'عدد الشكاوى' : 'complaints') + legendDot('var(--c-accent)', d.cumTitle[state.lang]) + '</div>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
+}
+
+var SCATTER = {
+    title: pair('مخطط تشتت: حرارة البسترة × نتيجة الاختبار الميكروبي', 'Scatter: pasteurisation temperature vs microbiological result'),
+    xTitle: pair('حرارة البسترة (°م)', 'Pasteurisation temperature (°C)'),
+    yTitle: pair('النتيجة (log TPC)', 'Result (log TPC)'),
+    note: pair('الاتجاه واضح: كل ما الحرارة تقرب من 72°م أو تعديها، النتيجة الميكروبية تنزل تحت الحد. النقطة الشاذة (74.5°م مع نتيجة عالية) مش بتكسر العلاقة، بس بتقول إن فيه سبب تاني في الدفعة دي: تلوث بعد البسترة من خط التعبئة. ده اللي بيتحقق منه بالعينات البيئية.', 'The trend is clear: as the temperature reaches or passes 72°C the microbiological result drops below the limit. The outlier (74.5°C with a high result) does not break the relationship; it points to a second cause in that batch: post-pasteurisation contamination from the filling line, which is what environmental samples check.'),
+    points: [[70.1, 4.6], [70.4, 4.3], [70.8, 4.5], [71.0, 4.0], [71.3, 3.9], [71.6, 3.4], [71.9, 3.6], [72.0, 2.8], [72.2, 2.6], [72.5, 2.9], [72.9, 2.2], [73.2, 2.4], [73.6, 1.9], [74.0, 2.1], [74.5, 4.2]],
+    limitY: 3.0,
+    limitLabel: pair('الحد الميكروبي', 'Micro limit'),
+    xMin: 69.5, xMax: 75, yMin: 1.5, yMax: 5
+};
+
+function renderScatter(b) {
+    var d = b.data || SCATTER;
+    var W = 420, H = 280, left = 40, right = 400, top = 24, bottom = 218;
+    var plotW = right - left, plotH = bottom - top;
+    function sx(v) { return left + (v - d.xMin) / (d.xMax - d.xMin) * plotW; }
+    function sy(v) { return bottom - (v - d.yMin) / (d.yMax - d.yMin) * plotH; }
+    var g = '';
+    for (var v = 70; v <= 75; v++) {
+        g += '<line x1="' + sx(v) + '" y1="' + top + '" x2="' + sx(v) + '" y2="' + bottom + '" stroke="var(--c-line)" stroke-width="1"/>' +
+            '<text x="' + sx(v) + '" y="' + (bottom + 14) + '" text-anchor="middle" font-size="9.5" fill="var(--c-text-3)">' + v + '</text>';
+    }
+    for (var yv = 2; yv <= 5; yv++) {
+        g += '<line x1="' + left + '" y1="' + sy(yv) + '" x2="' + right + '" y2="' + sy(yv) + '" stroke="var(--c-line)" stroke-width="1"/>' +
+            '<text x="' + (left - 6) + '" y="' + (sy(yv) + 4) + '" text-anchor="end" font-size="9.5" fill="var(--c-text-3)">' + yv + '</text>';
+    }
+    d.points.forEach(function (pt) {
+        var outlier = pt[1] > d.limitY && pt[0] > 73;
+        g += '<circle cx="' + sx(pt[0]) + '" cy="' + sy(pt[1]) + '" r="4" fill="' + (outlier ? 'var(--c-err)' : 'var(--c-brand)') + '" opacity="0.85"/>';
+    });
+    g += '<line x1="' + left + '" y1="' + sy(d.limitY) + '" x2="' + right + '" y2="' + sy(d.limitY) + '" stroke="var(--c-accent)" stroke-width="1.4" stroke-dasharray="5 3"/>';
+    g += '<text x="' + (right - 2) + '" y="' + (sy(d.limitY) - 5) + '" text-anchor="end" font-size="9.5" fill="var(--c-accent)">' + svgEsc(d.limitLabel[state.lang]) + '</text>';
+    g += '<line x1="' + left + '" y1="' + bottom + '" x2="' + right + '" y2="' + bottom + '" stroke="var(--c-line-strong)" stroke-width="1.5"/>';
+    g += '<text x="' + ((left + right) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10" fill="var(--c-text-3)">' + svgEsc(d.xTitle[state.lang]) + '</text>';
+    g += '<text x="12" y="' + (top + plotH / 2) + '" text-anchor="middle" font-size="10" fill="var(--c-text-3)" transform="rotate(-90 12 ' + (top + plotH / 2) + ')">' + svgEsc(d.yTitle[state.lang]) + '</text>';
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        svgWrap(W, H, g, d.title[state.lang]) +
+        '<div class="hx-legend">' + legendDot('var(--c-brand)', state.lang === 'ar' ? 'دفعة' : 'batch') + legendDot('var(--c-err)', state.lang === 'ar' ? 'نقطة شاذة' : 'outlier') + '</div>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
+}
+
+var CONTROL = {
+    title: pair('خريطة تحكم: نسبة الدهون في الموتزاريلا (12 نقطة)', 'Control chart: fat content in mozzarella (12 points)'),
+    yTitle: pair('الدهون %', 'Fat %'),
+    meanLabel: pair('المتوسط', 'Mean'),
+    note: pair('النقطة 9 طلعت فوق الحد الأعلى للتحكم (UCL) بس لسه جوّه المواصفة، وده الفرق بين التحكم والمطابقة: المواصفة بتقول مسموح، وخريطة التحكم بتقول العملية خرجت عن سلوكها الطبيعي. السبب كان خلل في مزج القشدة لمدة وردية، والإجراء إعادة ضبط الخلاط وتوثيق الحدث، ورجعت العملية للتحكم من غير ما يخرج منتج غير مطابق.', 'Point 9 went above the upper control limit but stayed inside the specification. That is the difference between control and conformance: the spec says allowed, the chart says the process left its normal behaviour. The cause was a cream blending fault lasting one shift; the action was to reset the mixer and document the event, and the process returned to control without any out-of-spec product.'),
+    values: [3.6, 3.4, 3.7, 3.5, 3.8, 3.3, 3.6, 3.5, 4.6, 3.6, 3.4, 3.5],
+    mean: 3.55, ucl: 4.15, lcl: 2.95, outlierIndex: 8
+};
+
+function renderControl(b) {
+    var d = b.data || CONTROL;
+    var W = 420, H = 270, left = 40, right = 400, top = 24, bottom = 214;
+    var plotW = right - left, plotH = bottom - top;
+    var yMin = 2.6, yMax = 5.0;
+    function sy(v) { return bottom - (v - yMin) / (yMax - yMin) * plotH; }
+    function sx(i) { return left + (i / (d.values.length - 1)) * plotW; }
+    var g = '';
+    [[d.ucl, 'UCL', 'var(--c-err)'], [d.mean, svgEsc(d.meanLabel[state.lang]), 'var(--c-brand)'], [d.lcl, 'LCL', 'var(--c-err)']].forEach(function (line) {
+        g += '<line x1="' + left + '" y1="' + sy(line[0]) + '" x2="' + right + '" y2="' + sy(line[0]) + '" stroke="' + line[2] + '" stroke-width="1.3" stroke-dasharray="5 3"/>';
+        g += '<text x="' + (left - 4) + '" y="' + (sy(line[0]) - 4) + '" text-anchor="end" font-size="9" fill="' + line[2] + '">' + line[1] + '</text>';
+    });
+    var pts = d.values.map(function (v, i) { return [sx(i), sy(v)]; });
+    g += '<polyline fill="none" stroke="var(--c-brand-2)" stroke-width="1.8" points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '"/>';
+    pts.forEach(function (p, i) {
+        var out = i === d.outlierIndex;
+        g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (out ? 5 : 3) + '" fill="' + (out ? 'var(--c-err)' : 'var(--c-brand)') + '"/>';
+        g += '<text x="' + p[0] + '" y="' + (bottom + 14) + '" text-anchor="middle" font-size="9" fill="var(--c-text-3)">' + (i + 1) + '</text>';
+        if (out) g += '<text x="' + p[0] + '" y="' + (p[1] - 10) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--c-err)">' + d.values[i].toFixed(1) + '</text>';
+    });
+    g += '<line x1="' + left + '" y1="' + bottom + '" x2="' + right + '" y2="' + bottom + '" stroke="var(--c-line-strong)" stroke-width="1.5"/>';
+    g += '<text x="12" y="' + (top + plotH / 2) + '" text-anchor="middle" font-size="10" fill="var(--c-text-3)" transform="rotate(-90 12 ' + (top + plotH / 2) + ')">' + svgEsc(d.yTitle[state.lang]) + '</text>';
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        svgWrap(W, H, g, d.title[state.lang]) +
+        '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
+}
+
+var RISKMATRIX = {
+    title: pair('مصفوفة مخاطر 5×5: برامجك الأساسية على خط الموتزاريلا', '5x5 risk matrix: your prerequisite programmes on the mozzarella line'),
+    lead: pair('المحور الأفقي شدة الضرر (1 بسيط – 5 كارثي)، والرأسي احتمال الحدوث (1 نادر – 5 متوقع). كل رقم على الخريطة هو مخاطرة من الجدول تحت.', 'Horizontal axis is severity (1 minor to 5 catastrophic), vertical is likelihood (1 rare to 5 expected). Each number on the grid is a risk from the list below.'),
+    axes: { x: pair('الشدة', 'Severity'), y: pair('الاحتمال', 'Likelihood') },
+    scale: [1, 2, 3, 4, 5],
+    risks: [
+        { id: 1, l: 2, s: 5, name: pair('تلوث بجسم صلب من كشاط مكسور', 'Foreign body from a broken scraper'), band: 'high' },
+        { id: 2, l: 3, s: 4, name: pair('فشل البسترة (حرارة منخفضة)', 'Pasteurisation failure (low temperature)'), band: 'high' },
+        { id: 3, l: 4, s: 3, name: pair('انحراف وزن العبوة', 'Pack weight drift'), band: 'med' },
+        { id: 4, l: 3, s: 2, name: pair('خطأ ملصق على عبوة واحدة', 'Label error on a single pack'), band: 'med' },
+        { id: 5, l: 1, s: 5, name: pair('تلوث بليستيريا في غرفة التعبئة', 'Listeria contamination in the filling room'), band: 'med' },
+        { id: 6, l: 5, s: 1, name: pair('تأخر تسجيل درجة حرارة', 'Late temperature recording'), band: 'low' }
+    ],
+    bandNames: { high: pair('عالية', 'High'), med: pair('متوسطة', 'Medium'), low: pair('منخفضة', 'Low') },
+    note: pair('الأولوية للأرقام في النطاق الأحمر: 1 و2. المخاطرة 5 احتمالها نادر لكن شدتها كارثية، فبنتعامل معاها ببرنامج مراقبة بيئية مش بانتظار حدوثها.', 'Priority goes to the red band: risks 1 and 2. Risk 5 is rare but catastrophic, so it is handled by an environmental monitoring programme rather than waiting for it to happen.')
+};
+
+function renderRiskMatrix(b) {
+    var d = b.data || RISKMATRIX;
+    function cell(l, s) {
+        var score = l * s;
+        var cls = score >= 12 ? 'is-high' : score >= 6 ? 'is-med' : 'is-low';
+        var ids = d.risks.filter(function (r) { return r.l === l && r.s === s; }).map(function (r) { return r.id; });
+        var chips = ids.map(function (id) { return '<span class="hx-risk-chip">' + id + '</span>'; }).join('');
+        return '<div class="hx-risk-cell ' + cls + '">' + (chips || '<span class="hx-risk-score">' + score + '</span>') + '</div>';
+    }
+    var grid = '';
+    for (var l = 5; l >= 1; l--) {
+        grid += '<div class="hx-risk-rowlabel">' + l + '</div>';
+        for (var s2 = 1; s2 <= 5; s2++) grid += cell(l, s2);
+    }
+    grid += '<div class="hx-risk-rowlabel"></div>';
+    d.scale.forEach(function (s3) { grid += '<div class="hx-risk-collabel">' + s3 + '</div>'; });
+    var list = d.risks.map(function (r) {
+        return '<li><span class="hx-risk-id">' + r.id + '</span><span class="hx-risk-name">' + svgEsc(r.name[state.lang]) + '</span><span class="hx-risk-band ' + r.band + '">' + svgEsc(d.bandNames[r.band][state.lang]) + '</span></li>';
+    }).join('');
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        '<p class="hx-diagram-lead">' + svgEsc(d.lead[state.lang]) + '</p>' +
+        '<div class="hx-risk"><div class="hx-risk-yaxis">' + svgEsc(d.axes.y[state.lang]) + '</div><div class="hx-risk-grid">' + grid + '</div></div>' +
+        '<div class="hx-risk-xaxis">' + svgEsc(d.axes.x[state.lang]) + '</div>' +
+        '<ul class="hx-risklist">' + list + '</ul>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
+}
+
+var FMEA = {
+    title: pair('FMEA: ترتيب أنماط الفشل بـ RPN (S×O×D)', 'FMEA: failure modes ranked by RPN (S x O x D)'),
+    lead: pair('S شدة الأثر، O احتمال الحدوث، D صعوبة الاكتشاف. RPN = S×O×D، والترتيب تنازلي عشان الإجراءات تبدأ بالأعلى.', 'S is severity, O is occurrence, D is detection difficulty. RPN = S x O x D, sorted descending so actions start at the top.'),
+    head: [pair('نمط الفشل', 'Failure mode'), 'S', 'O', 'D', 'RPN', pair('الإجراء', 'Action')],
+    rows: [
+        { mode: pair('كشف المعادن ما بيكشفش الشظية الصغيرة', 'Metal detector misses a small fragment'), s: 9, o: 4, d: 6, act: pair('اختبار الجهاز كل وردية بقطع اختبار + معايرة ربع سنوية', 'Challenge the detector every shift + quarterly calibration') },
+        { mode: pair('بسترة بحرارة أقل من الحد', 'Pasteurisation below the limit'), s: 10, o: 2, d: 2, act: pair('صمام رجوع أوتوماتيك + إنذار مسجل', 'Automatic flow diversion + recorded alarm') },
+        { mode: pair('ملصق بعلامة حساسية غلط', 'Wrong allergen label'), s: 9, o: 2, d: 3, act: pair('مسح إلكتروني للملصق قبل التعبئة', 'Electronic label scan before filling') },
+        { mode: pair('وزن العبوة أقل من الحد', 'Pack underweight'), s: 4, o: 4, d: 1, act: pair('فحص وزن كل 30 دقيقة + ضبط الماكينة', 'Weight check every 30 minutes + filler adjustment') },
+        { mode: pair('شرش زايد في القالب', 'Excess whey in the mould'), s: 3, o: 3, d: 2, act: pair('ضبط زمن التقطيع والتحريك', 'Adjust cutting and stirring time') }
+    ],
+    note: pair('أعلى RPN (216) لم يتم تجاهله لأنه مش أعلى شدة: الشدة 9 والاكتشاف ضعيف (D=6)، فالإجراء ركّز على الاكتشاف: اختبار كل وردية بدل الشهري.', 'The highest RPN (216) is not the highest severity item: severity 9 with weak detection (D=6), so the action targets detection by moving from monthly to per-shift challenges.')
+};
+
+function renderFmea(b) {
+    var d = b.data || FMEA;
+    var rows = d.rows.map(function (r) {
+        var rpn = r.s * r.o * r.d;
+        return '<tr class="' + (rpn >= 150 ? 'is-hot' : '') + '"><td>' + svgEsc(r.mode[state.lang]) + '</td><td>' + r.s + '</td><td>' + r.o + '</td><td>' + r.d + '</td><td class="hx-rpn">' + rpn + '</td><td>' + svgEsc(r.act[state.lang]) + '</td></tr>';
+    }).join('');
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        '<p class="hx-diagram-lead">' + svgEsc(d.lead[state.lang]) + '</p>' +
+        '<div class="tablewrap"><table class="plain hx-fmea"><thead><tr>' + d.head.map(function (h) { return '<th>' + svgEsc(typeof h === 'string' ? h : h[state.lang]) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.note[state.lang]) + '</div></div>';
+}
 
 })();
