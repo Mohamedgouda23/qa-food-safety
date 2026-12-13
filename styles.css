@@ -312,7 +312,8 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
    Reading measure + sticky nav (wide screens)
    ============================================================ */
 @media(min-width:900px){
-  main > p, main > .goal, main > ul.bullets, main > .callout, main > .hx-q, main > h2, main > h3{max-width:70ch}
+  p, li, .goal, .hx-q-text{max-width:72ch}
+  main > .hx-q, main > .callout, main > .hx-formcols{max-width:none}
 }
 .hx-nav{
   position:sticky;top:0;z-index:5;
