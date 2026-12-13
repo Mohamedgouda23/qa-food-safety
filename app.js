@@ -1,6 +1,14 @@
 (function () {
 'use strict';
-var C = window.CONTENT || JSON.parse(window.CONTENT_RAW);
+var C;
+try { C = window.CONTENT || JSON.parse(window.CONTENT_RAW); } catch (err) { C = null; }
+if (!C || !C.lessons) {
+    document.addEventListener('DOMContentLoaded', function () {
+        var main = document.getElementById('main');
+        if (main) main.innerHTML = '<div class="hx-error"><div class="hx-error-title">' + 'المحتوى مش قادر يتحمل' + '</div>' + 'اعمل تحديث للصفحة، ولو المشكلة مستمرة امسح بيانات الموقع من المتصفح.' + '<br><br><button type="button" class="hx-primary" onclick="location.reload()">Reload / إعادة تحميل</button></div>';
+    });
+    throw err;
+}
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
@@ -201,7 +209,7 @@ function renderSkills() {
     });
     var gaps = C.skills.filter(function (s) { return state.ratings[s.id] && Number(state.ratings[s.id]) <= 3; });
     html += '<h2>' + u.gaps + '</h2><p class="caption">' + u.gapHint + '</p>';
-    if (!gaps.length) html += '<p>' + u.noGaps + '</p>';
+    if (!gaps.length) html += '<div class="hx-empty">' + u.noGaps + '</div>';
     else html += '<div class="hx-list">' + gaps.map(function (s) {
         return '<div class="hx-gap"><div class="hx-gap-name">' + esc(t(s.name)) + ' <span class="hx-gap-score">' + state.ratings[s.id] + '/5</span></div><div class="hx-gap-links">' +
             s.lessons.map(function (lid) { var l = C.lessons[lessonIndex(lid)]; return '<button type="button" class="hx-quiet hx-gaplink" data-go="lesson:' + lid + '">' + l.num + '. ' + esc(t(l.title)) + '</button>'; }).join('') + '</div></div>';
