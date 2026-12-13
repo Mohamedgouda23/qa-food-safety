@@ -85,7 +85,7 @@ PLAN_DATA.sections = [
             [pair('التاريخ والوردية', 'Date and shift'), pair('2026-12-11، الوردية الليلية (22:00 – 06:00)', '2026-12-11, night shift (22:00 – 06:00)')],
             [pair('الكمية', 'Quantity'), pair('1,240 عبوة 2 كجم', '1,240 packs of 2 kg')],
             [pair('خط الإنتاج', 'Line'), pair('خط الموتزاريلا 1', 'Mozzarella line 1')],
-            [pair('مسؤول الوردية', 'Shift lead'), pair('م. سامي عبد الرحمن', 'Eng. Sami Abdelrahman')]
+            [pair('مسؤول الوردية', 'Shift lead'), pair('م. سامي عبد الرحمن (اسم افتراضي)', 'Eng. Sami Abdelrahman (fictional name)')]
           ] },
         { t: 'table', caption: pair('سجل رصد CCP-1 (مقتطف)', 'CCP-1 monitoring record (extract)'),
           head: [pair('الوقت', 'Time'), pair('الحرارة °م', 'Temperature °C'), pair('الزمن (ث)', 'Holding time (s)'), pair('النتيجة', 'Result'), pair('التوقيع', 'Signature')],
