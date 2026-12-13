@@ -18,6 +18,13 @@ if (window.EXTRA_TRACKS_REPLACE) {
         C.tracks = C.tracks.filter(function (tr) { return tr.module !== mid; }).concat(window.EXTRA_TRACKS_REPLACE[mid]);
     });
 }
+if (window.EXTRA_TRACKS_REPLACE) {
+    var used = {};
+    C.tracks.forEach(function (tr) { (tr.lessonIds || []).forEach(function (id) { used[id] = 1; }); });
+    if (Object.keys(used).length) {
+        C.lessons = C.lessons.filter(function (l) { return used[l.id]; });
+    }
+}
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
