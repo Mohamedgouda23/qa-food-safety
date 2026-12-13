@@ -265,8 +265,9 @@ function evaluate(stage, all) {
 function renderProject() {
     var u = ui();
     var html = '<h2>' + esc(t(C.project.title)) + '</h2><p>' + esc(t(C.project.intro)) + '</p><p class="caption">' + esc(t(C.project.notice)) + '</p>';
-    var openCount = PLAN.sections.filter(function (sec) { return state.passed.indexOf(sec.stage) >= 0; }).length;
-    html += '<button type="button" class="hx-card hx-plancard" data-go="plan"><span class="hx-card-num">' + openCount + '/' + PLAN.sections.length + '</span><span class="hx-card-body"><span class="hx-card-title">' + svgEsc(PLAN.title[state.lang]) + '</span><span class="hx-card-meta">' + svgEsc(PLAN.cardMeta[state.lang]) + '</span></span><span class="hx-status' + (openCount === PLAN.sections.length ? ' is-done' : '') + '">' + (openCount ? svgEsc(PLAN.open[state.lang]) : svgEsc(PLAN.locked[state.lang])) + '</span></button>';
+    var planReady = !!(PLAN && PLAN.sections && PLAN.sections.length);
+    var openCount = planReady ? PLAN.sections.filter(function (sec) { return state.passed.indexOf(sec.stage) >= 0; }).length : 0;
+    if (planReady) html += '<button type="button" class="hx-card hx-plancard" data-go="plan"><span class="hx-card-num">' + openCount + '/' + PLAN.sections.length + '</span><span class="hx-card-body"><span class="hx-card-title">' + svgEsc(PLAN.title[state.lang]) + '</span><span class="hx-card-meta">' + svgEsc(PLAN.cardMeta[state.lang]) + '</span></span><span class="hx-status' + (openCount === PLAN.sections.length ? ' is-done' : '') + '">' + (openCount ? svgEsc(PLAN.open[state.lang]) : svgEsc(PLAN.locked[state.lang])) + '</span></button>';
     html += blocks([PROJECT_FLOW]);
     html += '<div class="hx-list">';
     C.project.stages.forEach(function (stage, i) {
@@ -879,6 +880,7 @@ var PLAN = window.PLAN_DATA;
 
 function renderPlan() {
     var html = '<button type="button" class="hx-quiet hx-back" data-go="project">' + (state.lang === 'ar' ? 'رجوع للمشروع' : 'Back to the project') + '</button>';
+    if (!(PLAN && PLAN.sections)) return html + '<div class="hx-error"><div class="hx-error-title">' + (state.lang === 'ar' ? 'الخطة مش متاحة' : 'Plan not available') + '</div>' + (state.lang === 'ar' ? 'ملف الخطة مش متحمّل. اعمل تحديث للصفحة.' : 'The plan file did not load. Refresh the page.') + '</div>';
     html += '<h2>' + svgEsc(PLAN.title[state.lang]) + '</h2><p class="goal">' + svgEsc(PLAN.intro[state.lang]) + '</p>';
     var stageName = function (id) {
         var st = C.project.stages.filter(function (x) { return x.id === id; })[0];
