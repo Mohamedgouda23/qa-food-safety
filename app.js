@@ -25,6 +25,9 @@ if (window.EXTRA_TRACKS_REPLACE) {
         C.lessons = C.lessons.filter(function (l) { return used[l.id]; });
     }
 }
+if (window.EXTRA_GLOSSARY && window.EXTRA_GLOSSARY.length) {
+    C.glossary = C.glossary.concat(window.EXTRA_GLOSSARY);
+}
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
@@ -116,6 +119,12 @@ function renderModule(id) {
     var html = '<button type="button" class="hx-quiet hx-back" data-go="home">' + u.backModules + '</button>';
     html += '<h2>' + esc(t(m.title)) + '</h2><p class="goal">' + esc(t(m.summary)) + '</p>';
     if (m.notice) html += '<div class="callout warning"><h4>' + u.note + '</h4><p>' + esc(t(m.notice)) + '</p></div>';
+    var meta = (window.EXTRA_MODULE_META || {})[id];
+    if (meta) {
+        html += '<div class="hx-modmeta"><div><strong>' + (state.lang === 'ar' ? 'الإصدار المبني عليه: ' : 'Built on: ') + '</strong>' + esc(t(meta.v)) + '</div>' +
+            '<div><strong>' + (state.lang === 'ar' ? 'آخر مراجعة للمحتوى: ' : 'Content last reviewed: ') + '</strong>' + esc(meta.r) + '</div>' +
+            (meta.dep ? '<div class="hx-modmeta-dep"><strong>' + (state.lang === 'ar' ? 'ملغي: ' : 'Superseded: ') + '</strong>' + esc(t(meta.dep)) + '</div>' : '') + '</div>';
+    }
     if (m.status !== 'ready') return html + '<p class="caption">' + esc(t({ ar: 'الموديول ده مش في النسخة الحالية.', en: 'This module is not in the current version.' })) + '</p>';
     C.tracks.filter(function (tr) { return tr.module === id; }).forEach(function (track) {
         html += '<h2>' + esc(t(track.title)) + '</h2><div class="hx-list">';
@@ -208,10 +217,23 @@ function renderForms() {
     });
     return html + '</div>';
 }
+window.hxFilterTerms = function (el) {
+    var q = (el.value || '').trim().toLowerCase();
+    var items = document.querySelectorAll('.hx-term');
+    for (var i = 0; i < items.length; i++) {
+        var hay = (items[i].getAttribute('data-s') || '').toLowerCase();
+        items[i].style.display = (!q || hay.indexOf(q) >= 0) ? '' : 'none';
+    }
+};
 function renderGlossary() {
     var u = ui();
-    return '<h2>' + u.glossary + '</h2><div class="hx-terms">' + C.glossary.map(function (g) {
-        return '<div class="hx-term"><div class="hx-term-name">' + esc(t(g.term)) + '</div><div class="hx-term-def">' + esc(t(g.def)) + '</div><div class="hx-term-src">' + esc(g.src) + '</div></div>';
+    var ph = state.lang === 'ar' ? 'ابحث في المصطلحات...' : 'Search the glossary...';
+    var count = state.lang === 'ar' ? 'مصطلح' : 'terms';
+    return '<h2>' + u.glossary + '</h2><p class="caption">' + C.glossary.length + ' ' + count + '</p>' +
+        '<input class="hx-input hx-gsearch" type="search" placeholder="' + ph + '" oninput="window.hxFilterTerms(this)" aria-label="' + ph + '">' +
+        '<div class="hx-terms">' + C.glossary.map(function (g) {
+        var hay = [t(g.term), t(g.def), g.src].join(' ');
+        return '<div class="hx-term" data-s="' + esc(hay) + '"><div class="hx-term-name">' + esc(t(g.term)) + '</div><div class="hx-term-def">' + esc(t(g.def)) + '</div><div class="hx-term-src">' + esc(g.src) + '</div></div>';
     }).join('') + '</div>';
 }
 function renderSources() {
