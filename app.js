@@ -61,6 +61,8 @@ function blocks(list) {
         if (b.t === 'ol') return '<ol>' + b.items.map(function (i) { return '<li>' + esc(t(i)) + '</li>'; }).join('') + '</ol>';
         if (b.t === 'flow') return (b.caption ? '<div class="caption">' + esc(t(b.caption)) + '</div>' : '') + '<ol>' + b.items.map(function (i) { return '<li>' + esc(t(i)) + '</li>'; }).join('') + '</ol>';
         if (b.t === 'note') return '<div class="callout ' + (b.tone || 'note') + '"><h4>' + esc(t(b.title)) + '</h4><p>' + esc(t(b)) + '</p></div>';
+        if (b.t === 'fishbone') return renderFishbone(b);
+        if (b.t === 'flowchart') return renderFlowchart(b);
         if (b.t === 'table') return '<div class="caption">' + esc(t(b.caption)) + '</div><div class="tablewrap"><table class="plain"><thead><tr>' + b.head.map(function (h) { return '<th>' + esc(t(h)) + '</th>'; }).join('') + '</tr></thead><tbody>' + b.rows.map(function (row) { return '<tr>' + row.map(function (cell) { return '<td>' + esc(t(cell)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
         return '';
     }).join('');
@@ -114,6 +116,7 @@ function renderLesson(id) {
     html += '<h2>' + esc(t(lesson.title)) + '</h2><p class="goal">' + esc(t(lesson.goal)) + '</p>';
     html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(r) + '</span>'; }).join('') + '</div>';
     html += blocks(lesson.blocks);
+    if (EXTRA[id]) html += blocks(EXTRA[id]);
     html += '<div class="callout note"><h4>' + u.factory + '</h4><p>' + esc(t(lesson.factory)) + '</p></div>';
     if (form) html += '<div class="hx-formlink"><div class="hx-formlink-text">' + u.formFor + '</div><button type="button" class="hx-primary" data-go="form:' + form.id + '">' + u.openForm + ': ' + esc(t(form.title)) + '</button></div>';
     html += '<div class="hx-cta"><button type="button" class="hx-primary" data-go="quiz:' + id + '">' + (isDone(id) ? u.retake : u.startQuiz) + '</button></div>';
@@ -253,7 +256,9 @@ function evaluate(stage, all) {
 }
 function renderProject() {
     var u = ui();
-    var html = '<h2>' + esc(t(C.project.title)) + '</h2><p>' + esc(t(C.project.intro)) + '</p><p class="caption">' + esc(t(C.project.notice)) + '</p><div class="hx-list">';
+    var html = '<h2>' + esc(t(C.project.title)) + '</h2><p>' + esc(t(C.project.intro)) + '</p><p class="caption">' + esc(t(C.project.notice)) + '</p>';
+    html += blocks([PROJECT_FLOW]);
+    html += '<div class="hx-list">';
     C.project.stages.forEach(function (stage, i) {
         var open = i === 0 || state.passed.indexOf(C.project.stages[i - 1].id) >= 0;
         var done = state.passed.indexOf(stage.id) >= 0;
@@ -397,4 +402,147 @@ document.addEventListener('input', function (event) {
     store.set('project.' + parts[0], data);
 });
 render();
+
+/* ============================================================
+   Diagrams: fishbone (Ishikawa) + process flowchart
+   Pure SVG / CSS, no external libraries, works offline.
+   ============================================================ */
+function svgEsc(text) { return String(text == null ? '' : text).replace(/[&<>]/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]; }); }
+function pair(ar, en) { return { ar: ar, en: en }; }
+
+var FISH = {
+    title: pair('رسم عظمة السمكة: شكوى تكتل في الموتزاريلا', 'Fishbone diagram: lumps complaint in mozzarella'),
+    effect: pair('شكوى العميل: تكتلات في الموتزاريلا', 'Customer complaint: lumps in the mozzarella'),
+    hint: pair('الرسم أوسع من الشاشة، اسحبه أفقيًا. الأسباب كاملة مكتوبة تحته.', 'The diagram is wider than the screen, drag it sideways. Full causes are written below.'),
+    rootTitle: pair('السبب الجذري المحدد', 'The root cause selected'),
+    root: pair('وقت التخثير ونسبة البادئ مش مضبوطين، ومعاهم مقياس pH غير معاير، فالشبكة البروتينية ما بتتماسكش كفاية قبل الشد، والتكتلات بتظهر بعد التبريد.',
+        'Curd time and starter dose are not controlled, and the pH meter is not calibrated, so the protein network does not set properly before stretching and lumps appear after cooling.'),
+    why: pair('ليه السبب ده مش غيره: سجلات الدفعات اللي فيها الشكوى بتورّي تفاوت في زمن التخثير بين الورديات، وسجل المعايرة بيقول إن مقياس pH متأخر شهرين، وشكاوى التكتل بتتركز في الدفعات اللي اتشدّت بدري. باقي الفروع مالهاش علاقة مباشرة بالشكوى.',
+        'Why this one and not the others: batch records from the affected lots show curd time varying between shifts, the calibration log shows the pH meter overdue by two months, and lump complaints cluster in the lots stretched early. The other branches do not track with the complaint.'),
+    branches: [
+        { name: pair('عمالة', 'People'), causes: [
+            pair('مشغل جديد على خط الشد بدون تدريب موثق', 'New operator on the stretching line with no documented training'),
+            pair('تبديل وردية بدون تسليم بيانات الدفعة', 'Shift change without handing over the batch data'),
+            pair('مفيش مسؤولية واضحة عن قياس pH', 'No clear owner for the pH check')] },
+        { name: pair('معدات', 'Equipment'), causes: [
+            pair('مقياس pH متأخر في المعايرة شهرين', 'pH meter two months overdue for calibration'),
+            pair('مقلب/سكينة التقطيع بسرعة غير مناسبة', 'Cutter or agitator running at the wrong speed'),
+            pair('حرارة ماء الشد غير مستقرة', 'Stretching water temperature not stable')] },
+        { name: pair('مواد خام', 'Materials'), causes: [
+            pair('بادئ نشاطه ضعيف أو ملوث بعاثيات', 'Starter culture weak or phage-contaminated'),
+            pair('منفحة قرب انتهاء صلاحيتها', 'Rennet close to expiry'),
+            pair('لبن خام بحموضة عالية عند الاستلام', 'Raw milk received with high acidity')] },
+        { name: pair('طريقة', 'Method'), causes: [
+            pair('نسبة بادئ/منفحة بالمعلقة مش بالوزن', 'Starter and rennet dosed by scoop, not weighed'),
+            pair('زمن التخثير مش ثابت لكل دفعة', 'Curd time not fixed per batch'),
+            pair('مفيش نقطة قياس pH قبل الشد', 'No pH check point before stretching')] },
+        { name: pair('بيئة وقياس', 'Environment and measurement'), causes: [
+            pair('حرارة غرفة التعبئة غير مضبوطة', 'Filling room temperature not controlled'),
+            pair('تداول عنيف للقوالب أثناء التبريد', 'Rough handling of moulds during cooling'),
+            pair('مفيش سجل لقراءة pH الدفعة', 'No record of the batch pH reading')] }
+    ]
+};
+
+function renderFishbone(b) {
+    var d = b.data || FISH;
+    var RTL = state.lang === 'ar';
+    var W = 1000, H = 560, spineY = H / 2;
+    var headW = 190, x0 = 40, x1 = W - headW - 30;
+    var px = RTL ? function (x) { return W - x; } : function (x) { return x; };
+    var anchor = RTL ? 'end' : 'start';
+    var g = [];
+    g.push('<line x1="' + px(x0) + '" y1="' + spineY + '" x2="' + px(x1) + '" y2="' + spineY + '" stroke="var(--c-brand)" stroke-width="3"/>');
+    var hx = RTL ? 12 : W - headW - 12;
+    g.push('<rect x="' + hx + '" y="' + (spineY - 46) + '" width="' + headW + '" height="92" rx="12" fill="var(--c-brand-weak)" stroke="var(--c-brand)" stroke-width="2"/>');
+    var eff = (d.effect && d.effect[state.lang]) || '';
+    var words = eff.split(' ');
+    var mid = Math.ceil(words.length / 2);
+    g.push('<text x="' + (hx + headW / 2) + '" y="' + (spineY - 8) + '" text-anchor="middle" font-size="15" font-weight="700" fill="var(--c-brand)">' + svgEsc(words.slice(0, mid).join(' ')) + '</text>');
+    g.push('<text x="' + (hx + headW / 2) + '" y="' + (spineY + 16) + '" text-anchor="middle" font-size="15" font-weight="700" fill="var(--c-brand)">' + svgEsc(words.slice(mid).join(' ')) + '</text>');
+    var up = [0.17, 0.42, 0.67], down = [0.30, 0.55];
+    var bones = [];
+    up.forEach(function (f, i) { bones.push({ branch: d.branches[i], base: x0 + (x1 - x0) * f, dir: -1 }); });
+    down.forEach(function (f, i) { bones.push({ branch: d.branches[i + 3], base: x0 + (x1 - x0) * f, dir: 1 }); });
+    bones.forEach(function (bone) {
+        var len = 200, bx = bone.base, by = spineY;
+        var tipX = bx - len * 0.72, tipY = by + bone.dir * len;
+        g.push('<line x1="' + px(bx) + '" y1="' + by + '" x2="' + px(tipX) + '" y2="' + tipY + '" stroke="var(--c-line-strong)" stroke-width="2.5"/>');
+        var nameY = bone.dir < 0 ? tipY - 12 : tipY + 22;
+        g.push('<text x="' + px(tipX) + '" y="' + nameY + '" text-anchor="middle" font-size="14" font-weight="700" fill="var(--c-text)">' + svgEsc(bone.branch.name[state.lang]) + '</text>');
+        var n = bone.branch.causes.length;
+        bone.branch.causes.forEach(function (cause, k) {
+            var f = 0.30 + (k * (0.62 / Math.max(1, n - 1)));
+            var cxp = bx - len * 0.72 * f, cyp = by + bone.dir * len * f;
+            var textX = cxp + (RTL ? -10 : 10);
+            g.push('<line x1="' + px(cxp) + '" y1="' + cyp + '" x2="' + px(cxp + (RTL ? 14 : -14)) + '" y2="' + cyp + '" stroke="var(--c-line)" stroke-width="2"/>');
+            var short = cause[state.lang].split(' ').slice(0, 5).join(' ');
+            g.push('<text x="' + px(textX) + '" y="' + (cyp + 4) + '" text-anchor="' + anchor + '" font-size="11.5" fill="var(--c-text-2)">' + svgEsc((k + 1) + '. ' + short) + '</text>');
+        });
+    });
+    var list = d.branches.map(function (br, i) {
+        return '<div class="hx-branch"><div class="hx-branch-head">' + svgEsc(br.name[state.lang]) + '</div><ul>' + br.causes.map(function (c) {
+            return '<li>' + svgEsc(c[state.lang]) + '</li>';
+        }).join('') + '</ul></div>';
+    }).join('');
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        '<div class="hx-fishwrap"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + svgEsc(d.title[state.lang]) + '">' + g.join('') + '</svg></div>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.hint[state.lang]) + '</div>' +
+        '<div class="hx-branchlist">' + list + '</div>' +
+        '<div class="hx-root"><div class="hx-root-head">' + svgEsc(d.rootTitle[state.lang]) + '</div><p>' + svgEsc(d.root[state.lang]) + '</p><p class="hx-root-why">' + svgEsc(d.why[state.lang]) + '</p></div>' +
+        '</div>';
+}
+
+var FLOW = {
+    title: pair('خريطة تدفق خط الموتزاريلا', 'Mozzarella line process flow diagram'),
+    hint: pair('كل خطوة مكتوب نوع عمليتها، ونقاط التحكم الحرجة معلّمة، والحدود الحرجة تحت الرسم.', 'Each step shows its operation type, the critical control points are marked, and the critical limits are listed below the diagram.'),
+    ccpLegend: pair('CCP', 'CCP'),
+    limitsTitle: pair('الحدود الحرجة لنقاط التحكم', 'Critical limits for the control points'),
+    limitsNote: pair('الأرقام دي أمثلة شائعة على حدود حرجة. المصنع بيعتمد حدوده من المواصفة والجهة الرقابية وبعد التحقق، مش من هنا.', 'These figures are common examples of critical limits. A plant adopts its own limits from the standard, the regulator and its validation, not from this page.'),
+    steps: [
+        { name: pair('استلام اللبن الخام', 'Receiving raw milk'), op: pair('استلام وفحص', 'Receiving and inspection'), ccp: null },
+        { name: pair('تبريد وتخزين اللبن', 'Cooling and milk storage'), op: pair('تخزين مبرد', 'Cold storage'), ccp: null },
+        { name: pair('البسترة', 'Pasteurisation'), op: pair('معالجة حرارية', 'Heat treatment'), ccp: 'CCP-1' },
+        { name: pair('إضافة المنفحة والبادئ', 'Adding rennet and starter'), op: pair('تجبين', 'Coagulation'), ccp: null },
+        { name: pair('التقطيع والتحريك', 'Cutting and stirring the curd'), op: pair('فصل الشرش', 'Whey separation'), ccp: null },
+        { name: pair('الشد والتشكيل', 'Stretching and moulding'), op: pair('تشكيل حراري', 'Hot forming'), ccp: null },
+        { name: pair('التمليح', 'Salting'), op: pair('تمليح', 'Salting'), ccp: null },
+        { name: pair('التعبئة وكشف المعادن', 'Filling and metal detection'), op: pair('تعبئة وفحص', 'Packing and inspection'), ccp: 'CCP-2' },
+        { name: pair('التبريد والتخزين والتوزيع', 'Cooling, storage and distribution'), op: pair('تخزين مبرد وتوزيع', 'Cold storage and distribution'), ccp: null }
+    ],
+    limits: [
+        { id: 'CCP-1', what: pair('البسترة: 72°م لمدة 15 ثانية (مثال شائع، يتأكد بالتحقق)', 'Pasteurisation: 72°C for 15 s (common example, confirm by validation)'),
+            mon: pair('مقياس حرارة مسجل على المخرج + صمام رجوع', 'Recording thermometer on the outlet plus a flow diversion valve') },
+        { id: 'CCP-2', what: pair('كشف المعادن: حسب مواصفة الجهاز (مثال: حديد 1.5 مم، غير حديدي 2.0 مم، ستانلس 2.5 مم)', 'Metal detection: per the detector specification (example: Fe 1.5 mm, non-Fe 2.0 mm, stainless 2.5 mm)'),
+            mon: pair('اختبار الجهاز في بداية ونهاية الوردية بقطع اختبار', 'Challenge the detector with test pieces at the start and end of each shift') }
+    ]
+};
+
+function renderFlowchart(b) {
+    var d = b.data || FLOW;
+    var steps = d.steps.map(function (s, i) {
+        var ccp = s.ccp ? '<span class="hx-ccp">' + svgEsc(s.ccp) + '</span>' : '';
+        return (i ? '<div class="hx-flowarrow" aria-hidden="true">↓</div>' : '') +
+            '<div class="hx-flowstep' + (s.ccp ? ' is-ccp' : '') + '"><span class="hx-flow-num">' + (i + 1) + '</span>' +
+            '<span class="hx-flow-body"><span class="hx-flow-name">' + svgEsc(s.name[state.lang]) + '</span>' +
+            '<span class="hx-flow-op">' + svgEsc(s.op[state.lang]) + '</span></span>' + ccp + '</div>';
+    }).join('');
+    var limits = d.limits.map(function (l) {
+        return '<div class="hx-limit"><div class="hx-limit-head"><span class="hx-ccp">' + svgEsc(l.id) + '</span> ' + svgEsc(l.what[state.lang]) + '</div>' +
+            '<div class="hx-limit-mon">' + svgEsc(l.mon[state.lang]) + '</div></div>';
+    }).join('');
+    return '<div class="hx-diagram"><div class="hx-diagram-title">' + svgEsc(d.title[state.lang]) + '</div>' +
+        '<div class="hx-flow">' + steps + '</div>' +
+        '<div class="hx-scrollhint">' + svgEsc(d.hint[state.lang]) + '</div>' +
+        '<div class="hx-limits"><div class="hx-diagram-sub">' + svgEsc(d.limitsTitle[state.lang]) + '</div>' + limits +
+        '<div class="hx-scrollhint">' + svgEsc(d.limitsNote[state.lang]) + '</div></div></div>';
+}
+
+var EXTRA = {
+    c2: [{ t: 'fishbone', data: FISH }],
+    ci2: [{ t: 'fishbone', data: FISH }],
+    s4: [{ t: 'flowchart', data: FLOW }],
+    s5: [{ t: 'flowchart', data: FLOW }]
+};
+var PROJECT_FLOW = { t: 'flowchart', data: FLOW };
+
 })();
