@@ -9,6 +9,10 @@ if (!C || !C.lessons) {
     });
     throw err;
 }
+if (window.EXTRA_LESSONS && window.EXTRA_LESSONS.length) {
+    var drop = window.EXTRA_REMOVE || [];
+    C.lessons = C.lessons.filter(function (l) { return drop.indexOf(l.id) < 0; }).concat(window.EXTRA_LESSONS);
+}
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
