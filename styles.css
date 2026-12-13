@@ -336,3 +336,10 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
   main{animation:hx-fade var(--dur-2) var(--ease)}
   @keyframes hx-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 }
+
+/* narrow screens: nav as a 4-column grid so every tab is reachable, nothing cut */
+@media(max-width:520px){
+  .hx-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1);overflow:visible}
+  .hx-navlink{padding:var(--sp-1);font-size:var(--fs-sm);min-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .hx-lang{margin-inline-start:0;justify-self:stretch;padding:var(--sp-1);font-size:var(--fs-sm);min-height:38px}
+}
