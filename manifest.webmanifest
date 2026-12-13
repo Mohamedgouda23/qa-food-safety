@@ -1,0 +1,20 @@
+{
+  "name": "الهاسب خطوة بخطوة — HACCP step by step",
+  "short_name": "الهاسب",
+  "description": "تعلّم البرامج الأولية والهاسب خطوة بخطوة، بالعربي والإنجليزي، مع نماذج جاهزة ومشروع تخرج.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdfcfb",
+  "theme_color": "#251f21",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
