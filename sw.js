@@ -1,5 +1,5 @@
-const CACHE = 'haccp-v3';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './content.js', './manifest.webmanifest', './icon.svg', './forms-xlsx.js'];
+const CACHE = 'haccp-v4';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './content1.js', './content2.js', './manifest.webmanifest', './icon.svg', './forms-xlsx.js'];
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
