@@ -1,4 +1,5 @@
 /* Worked HACCP plan data — loaded before app.js */
+var pair = function (ar, en) { return { ar: ar, en: en }; };
 window.PLAN_DATA = {
     title: pair('خطة هاسب منفّذة — مصنع النيل للألبان', 'Worked HACCP plan — El-Nile Dairy'),
     cardMeta: pair('إجابة مرجعية كاملة على خط الموتزاريلا. كل قسم بيفتح بعد تسليم المرحلة اللي بتبنيه في المشروع.', 'A complete reference answer for the mozzarella line. Each section opens after you submit the project stage that builds it.'),
