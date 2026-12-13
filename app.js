@@ -896,6 +896,7 @@ var PLAN = window.PLAN_DATA;
 
 function renderPlan() {
     var html = '<button type="button" class="hx-quiet hx-back" data-go="project">' + (state.lang === 'ar' ? 'رجوع للمشروع' : 'Back to the project') + '</button>';
+    html += '<div class="hx-sim"><strong>' + (state.lang === 'ar' ? 'محاكاة تدريبية' : 'Training simulation') + '</strong> — ' + (state.lang === 'ar' ? 'بيانات وأسماء افتراضية، مش سجل مصنع حقيقي ولا إجراء معتمد.' : 'fictional data and names, not a real plant record and not an approved procedure.') + '</div>';
     if (!(PLAN && PLAN.sections)) return html + '<div class="hx-error"><div class="hx-error-title">' + (state.lang === 'ar' ? 'الخطة مش متاحة' : 'Plan not available') + '</div>' + (state.lang === 'ar' ? 'ملف الخطة مش متحمّل. اعمل تحديث للصفحة.' : 'The plan file did not load. Refresh the page.') + '</div>';
     html += '<h2>' + svgEsc(PLAN.title[state.lang]) + '</h2><p class="goal">' + svgEsc(PLAN.intro[state.lang]) + '</p>';
     var stageName = function (id) {
