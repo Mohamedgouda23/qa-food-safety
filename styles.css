@@ -90,11 +90,11 @@ strong{font-weight:700}
    Header + navigation
    ============================================================ */
 .app-head{padding-bottom:var(--sp-3);border-bottom:1px solid var(--c-line)}
+.app-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
+.app-id{display:flex;flex-direction:column}
 @media(min-width:768px){
-  .app-head{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:var(--sp-4);row-gap:0}
-  .app-brand{grid-column:1;font-size:clamp(24px,2vw + 14px,30px)}
-  .app-tagline{grid-column:1;grid-row:2;margin-top:0}
-  .app-sub{grid-column:2;grid-row:1/span 2;justify-self:end;margin-top:0;font-size:var(--fs-sm)}
+  .app-brand{font-size:clamp(24px,2vw + 14px,30px)}
+  .app-sub{margin-top:0;font-size:var(--fs-sm);text-align:end}
 }
 .hx-nav{
   display:flex;gap:var(--sp-1);overflow-x:auto;scrollbar-width:none;
