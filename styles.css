@@ -441,3 +441,9 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
 /* simulation watermark */
 .hx-sim{border:1px solid var(--c-warn);background:var(--c-warn-weak);color:var(--c-text);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);line-height:1.7;margin:var(--sp-2) 0 var(--sp-3)}
 .hx-sim strong{color:var(--c-warn)}
+
+/* module meta + glossary search */
+.hx-modmeta{border:1px solid var(--c-line);border-radius:var(--r-md);background:var(--c-surface-2);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.8;margin:var(--sp-2) 0 var(--sp-3)}
+.hx-modmeta strong{color:var(--c-text)}
+.hx-modmeta-dep{color:var(--c-warn)}
+.hx-gsearch{width:100%;margin:var(--sp-2) 0 var(--sp-3)}
