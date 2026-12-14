@@ -58,7 +58,7 @@ var state = {
     result: null
 };
 var UI = {
-    ar: { brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
+    ar: { review: 'مراجعة', reviewEmpty: 'مفيش أسئلة مستحقة للمراجعة دلوقتي.', reviewHint: 'الأسئلة اللي غلطت فيها بترجع بعد 1 و3 و7 و21 يوم. لو جاوبت صح بتخرج من القائمة.', reviewDue: 'مستحق', brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
         lessons: 'درس', questions: 'سؤال', formsN: 'نموذج', done: 'مكتمل', open: 'ابدأ الدرس', locked: 'مقفول', ready: 'متاح', soon: 'قريبًا',
         progress: 'أتممت', of: 'من', back: 'رجوع', backModules: 'رجوع للموديولات', startQuiz: 'ابدأ الاختبار', retake: 'أعد الاختبار',
         submit: 'صحّح إجاباتي', next: 'الدرس التالي', pass: 'عدّيت. الدرس اللي بعده اتفتح.', fail: 'فيه إجابة غلط. راجع الشرح وحاول تاني.',
@@ -68,7 +68,7 @@ var UI = {
         approved: 'معتمد', addRow: 'إضافة صف', delRow: 'حذف', allGood: 'التسليم مكتمل. المرحلة اللي بعدها اتفتحت.',
         missing: 'التسليم لسه ناقص:', answerAll: 'جاوب على كل الأسئلة الأول.', note: 'تنبيه',
         allXlsx: 'نزّل الـ27 نموذج في ملف Excel واحد', allXlsxHint: 'ملف واحد، 27 ورقة، عربي وإنجليزي، جاهز يتفتح في Excel.' },
-    en: { brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
+    en: { review: 'Review', reviewEmpty: 'No questions are due for review right now.', reviewHint: 'Questions you got wrong come back after 1, 3, 7 and 21 days. Answer correctly and they leave the list.', reviewDue: 'due', brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
         lessons: 'lessons', questions: 'questions', formsN: 'forms', done: 'Done', open: 'Open', locked: 'Locked', ready: 'Available', soon: 'Coming',
         progress: 'Completed', of: 'of', back: 'Back', backModules: 'Back to modules', startQuiz: 'Start the quiz', retake: 'Retake',
         submit: 'Check my answers', next: 'Next lesson', pass: 'Passed. The next lesson is open.', fail: 'One answer is wrong. Re-read and try again.',
@@ -368,7 +368,8 @@ function render() {
     if (navEl) navEl.setAttribute('aria-label', u.navLabel);
     document.title = u.brand + ' — ' + u.tagline;
     document.getElementById('app-sub').textContent = C.lessons.length + ' ' + u.lessons + ' · ' + C.lessons.reduce(function (n, l) { return n + l.quiz.length; }, 0) + ' ' + u.questions + ' · ' + C.forms.length + ' ' + u.formsN;
-    var nav = [['home', u.modules], ['forms', u.forms], ['project', u.project], ['skills', u.skills], ['glossary', u.glossary], ['sources', u.sources]];
+    var dueCount = reviewDue().length;
+    var nav = [['home', u.modules], ['review', u.review + (dueCount ? ' (' + dueCount + ')' : '')], ['forms', u.forms], ['project', u.project], ['skills', u.skills], ['glossary', u.glossary], ['sources', u.sources]];
     var v = state.view;
     var active = (v.name === 'home' || v.name === 'module' || v.name === 'lesson' || v.name === 'quiz') ? 'home' : (v.name === 'form' ? 'forms' : v.name);
     document.getElementById('nav').innerHTML = nav.map(function (item) {
@@ -387,15 +388,16 @@ function render() {
     if (v.name === 'project') body = renderProject();
     if (v.name === 'plan') body = renderPlan();
     if (v.name === 'exam') body = renderExam();
+    if (v.name === 'review') body = renderReview();
     document.getElementById('main').innerHTML = body;
     document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.0، محدثة 13 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.0, updated 13 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
 }
 document.addEventListener('click', function (event) {
-    var el = event.target.closest('[data-go],[data-action],[data-pick],[data-rate],[data-stage],[data-addrow],[data-delrow]');
+    var el = event.target.closest('[data-go],[data-action],[data-pick],[data-rpick],[data-rate],[data-stage],[data-addrow],[data-delrow]');
     if (!el) return;
     var goAttr = el.getAttribute('data-go');
     if (goAttr) {
-        if (goAttr === 'home' || goAttr === 'forms' || goAttr === 'glossary' || goAttr === 'sources' || goAttr === 'skills' || goAttr === 'project' || goAttr === 'plan') return go({ name: goAttr });
+        if (goAttr === 'home' || goAttr === 'review' || goAttr === 'forms' || goAttr === 'glossary' || goAttr === 'sources' || goAttr === 'skills' || goAttr === 'project' || goAttr === 'plan') return go({ name: goAttr });
         var parts = goAttr.split(':');
         if (parts[0] === 'module') return go({ name: 'module', id: parts[1] });
         if (parts[0] === 'lesson') return go({ name: 'lesson', id: parts[1] });
@@ -441,7 +443,19 @@ document.addEventListener('click', function (event) {
     if (action === 'check') {
         var lesson = C.lessons[lessonIndex(state.view.id)];
         state.checked = true;
+        lesson.quiz.forEach(function (q, i) { if (state.answers[i] !== undefined && state.answers[i] !== q.a) { reviewAdd(lesson.id, i); } });
         if (lesson.quiz.every(function (q, i) { return state.answers[i] === q.a; }) && !isDone(lesson.id)) { state.progress.done.push(lesson.id); save(); }
+        return render();
+    }
+    var rpick = el.getAttribute('data-rpick');
+    if (rpick) {
+        var rp = rpick.split(':');
+        var rItem = reviewDue()[Number(rp[0])];
+        if (rItem) {
+            var rLesson = C.lessons[lessonIndex(rItem.lid)];
+            var rQ = rLesson && rLesson.quiz[rItem.qi];
+            if (rQ) { reviewAnswer(rItem.lid, rItem.qi, Number(rp[1]) === rQ.a); }
+        }
         return render();
     }
     if (action === 'retry') { state.answers = {}; state.checked = false; return render(); }
@@ -994,7 +1008,7 @@ function startExam(scope) {
     var n = scope === 'all' ? Math.min(30, pool.length) : Math.min(15, pool.length);
     var picked = shuffle(pool).slice(0, n).map(function (item) {
         var order = shuffle(item.q.opts.map(function (_, i) { return i; }));
-        return { lid: item.lid, q: item.q, order: order, answer: order.indexOf(item.q.a) };
+        return { lid: item.lid, qi: item.qi, q: item.q, order: order, answer: order.indexOf(item.q.a) };
     });
     state.exam = { scope: scope, items: picked, answers: {}, result: null };
     go({ name: 'exam' });
@@ -1007,6 +1021,7 @@ function examScore() {
 function submitExam() {
     var e = state.exam;
     var sc = examScore();
+    e.items.forEach(function (it, i) { if (e.answers[i] !== it.answer) { reviewAdd(it.lid, it.qi); } });
     e.result = sc;
     var log = store.get('attempts', []);
     log.unshift({ ts: new Date().toISOString(), scope: e.scope, right: sc.right, total: sc.total });
@@ -1059,6 +1074,61 @@ function attemptsBlock() {
         return '<li>' + a.right + '/' + a.total + ' — ' + esc(scope) + ' — ' + esc(a.ts.slice(0, 10)) + '</li>';
     }).join('');
     return '<h2>' + (ar ? 'آخر المحاولات' : 'Recent attempts') + '</h2><ul class="bullets">' + rows + '</ul>';
+}
+
+
+/* ============================================================
+   Spaced repetition: wrong answers come back after 1, 3, 7, 21 days
+   ============================================================ */
+var REVIEW_STEPS = [1, 3, 7, 21];
+var DAY = 86400000;
+function reviewLoad() { return store.get('review', []); }
+function reviewSave(list) { store.set('review', list); }
+function reviewAdd(lid, qi) {
+    var list = reviewLoad();
+    var found = null;
+    list.forEach(function (r) { if (r.lid === lid && r.qi === qi) { found = r; } });
+    if (found) { found.step = 0; found.due = Date.now() + DAY; }
+    else { list.push({ lid: lid, qi: qi, step: 0, due: Date.now() + DAY, added: new Date().toISOString().slice(0, 10) }); }
+    reviewSave(list);
+}
+function reviewAnswer(lid, qi, correct) {
+    var list = reviewLoad();
+    var next = [];
+    list.forEach(function (r) {
+        if (r.lid !== lid || r.qi !== qi) { next.push(r); return; }
+        if (!correct) { r.step = 0; r.due = Date.now() + DAY; next.push(r); return; }
+        r.step = (r.step || 0) + 1;
+        if (r.step >= REVIEW_STEPS.length) { return; }
+        r.due = Date.now() + REVIEW_STEPS[r.step] * DAY;
+        next.push(r);
+    });
+    reviewSave(next);
+}
+function reviewDue() {
+    var now = Date.now();
+    return reviewLoad().filter(function (r) { return r.due <= now; });
+}
+function renderReview() {
+    var ar = state.lang === 'ar';
+    var due = reviewDue();
+    var all = reviewLoad();
+    var html = '<h2>' + ui().review + '</h2>';
+    html += '<p class="caption">' + (ar ? 'في القائمة: ' : 'In the list: ') + all.length + ' · ' + (ar ? 'مستحق الآن: ' : 'due now: ') + due.length + '</p>';
+    html += '<p class="caption">' + ui().reviewHint + '</p>';
+    if (!due.length) return html + '<div class="hx-error"><div class="hx-error-title">' + ui().reviewEmpty + '</div></div>';
+    due.slice(0, 20).forEach(function (r, i) {
+        var lesson = C.lessons[lessonIndex(r.lid)];
+        if (!lesson) return;
+        var q = lesson.quiz[r.qi];
+        if (!q) return;
+        html += '<div class="hx-q"><div class="hx-q-meta">' + esc(t(lesson.title)) + '</div><div class="hx-q-text">' + (i + 1) + '. ' + esc(t(q.q)) + '</div><div class="hx-opts">';
+        q.opts.forEach(function (opt, oi) {
+            html += '<button type="button" class="hx-opt" data-rpick="' + i + ':' + oi + '">' + esc(t(opt)) + '</button>';
+        });
+        html += '</div></div>';
+    });
+    return html;
 }
 
 
