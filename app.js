@@ -213,7 +213,8 @@ function renderLesson(id) {
     html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(r) + '</span>'; }).join('') + '</div>';
     html += blocks(lesson.blocks);
     if (typeof EXTRA !== 'undefined' && EXTRA[id]) html += blocks(EXTRA[id]);
-    html += '<div class="callout note"><h4>' + u.factory + '</h4><p>' + esc(t(lesson.factory)) + '</p></div>';
+    var factoryText = (window.EXTRA_FACTORY && window.EXTRA_FACTORY[id]) || lesson.factory;
+    html += '<div class="callout note"><h4>' + u.factory + '</h4><p>' + esc(t(factoryText)) + '</p></div>';
     if (form) html += '<div class="hx-formlink"><div class="hx-formlink-text">' + u.formFor + '</div><button type="button" class="hx-primary" data-go="form:' + form.id + '">' + u.openForm + ': ' + esc(t(form.title)) + '</button></div>';
     html += '<p class="caption hx-itemprog">' + u.mastered + ' ' + itemsMastered(id) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions + '</p>';
     html += '<div class="hx-cta"><button type="button" class="hx-primary" data-go="quiz:' + id + '">' + (isDone(id) ? u.retake : u.startQuiz) + '</button></div>';
