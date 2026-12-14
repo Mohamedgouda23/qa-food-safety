@@ -13,6 +13,15 @@ if (window.EXTRA_LESSONS && window.EXTRA_LESSONS.length) {
     var drop = window.EXTRA_REMOVE || [];
     C.lessons = C.lessons.filter(function (l) { return drop.indexOf(l.id) < 0; }).concat(window.EXTRA_LESSONS);
 }
+if (window.EXTRA_MODULES && window.EXTRA_MODULES.length) {
+    window.EXTRA_MODULES.forEach(function (m) {
+        var afterId = m.after;
+        delete m.after;
+        var ids = C.modules.map(function (x) { return x.id; });
+        var at = afterId ? ids.indexOf(afterId) : -1;
+        if (at >= 0) { C.modules.splice(at + 1, 0, m); } else { C.modules.push(m); }
+    });
+}
 if (window.EXTRA_TRACKS_REPLACE) {
     Object.keys(window.EXTRA_TRACKS_REPLACE).forEach(function (mid) {
         C.tracks = C.tracks.filter(function (tr) { return tr.module !== mid; }).concat(window.EXTRA_TRACKS_REPLACE[mid]);
