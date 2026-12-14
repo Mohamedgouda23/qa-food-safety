@@ -53,12 +53,13 @@ var state = {
     answers: {}, checked: false,
     progress: store.get('progress', { done: [] }),
     ratings: store.get('skills', {}),
+    items: store.get('items', {}),
     passed: store.get('project.passed', []),
     openStage: null,
     result: null
 };
 var UI = {
-    ar: { review: 'مراجعة', reviewEmpty: 'مفيش أسئلة مستحقة للمراجعة دلوقتي.', reviewHint: 'الأسئلة اللي غلطت فيها بترجع بعد 1 و3 و7 و21 يوم. لو جاوبت صح بتخرج من القائمة.', reviewDue: 'مستحق', brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
+    ar: { mastered: 'اتقنت', ofItems: 'من', remaining: 'متبقي', itemMastered: 'متقن', review: 'مراجعة', reviewEmpty: 'مفيش أسئلة مستحقة للمراجعة دلوقتي.', reviewHint: 'الأسئلة اللي غلطت فيها بترجع بعد 1 و3 و7 و21 يوم. لو جاوبت صح بتخرج من القائمة.', reviewDue: 'مستحق', brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
         lessons: 'درس', questions: 'سؤال', formsN: 'نموذج', done: 'مكتمل', open: 'ابدأ الدرس', locked: 'مقفول', ready: 'متاح', soon: 'قريبًا',
         progress: 'أتممت', of: 'من', back: 'رجوع', backModules: 'رجوع للموديولات', startQuiz: 'ابدأ الاختبار', retake: 'أعد الاختبار',
         submit: 'صحّح إجاباتي', next: 'الدرس التالي', pass: 'عدّيت. الدرس اللي بعده اتفتح.', fail: 'فيه إجابة غلط. راجع الشرح وحاول تاني.',
@@ -68,7 +69,7 @@ var UI = {
         approved: 'معتمد', addRow: 'إضافة صف', delRow: 'حذف', allGood: 'التسليم مكتمل. المرحلة اللي بعدها اتفتحت.',
         missing: 'التسليم لسه ناقص:', answerAll: 'جاوب على كل الأسئلة الأول.', note: 'تنبيه',
         allXlsx: 'نزّل الـ27 نموذج في ملف Excel واحد', allXlsxHint: 'ملف واحد، 27 ورقة، عربي وإنجليزي، جاهز يتفتح في Excel.' },
-    en: { review: 'Review', reviewEmpty: 'No questions are due for review right now.', reviewHint: 'Questions you got wrong come back after 1, 3, 7 and 21 days. Answer correctly and they leave the list.', reviewDue: 'due', brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
+    en: { mastered: 'Mastered', ofItems: 'of', remaining: 'remaining', itemMastered: 'mastered', review: 'Review', reviewEmpty: 'No questions are due for review right now.', reviewHint: 'Questions you got wrong come back after 1, 3, 7 and 21 days. Answer correctly and they leave the list.', reviewDue: 'due', brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
         lessons: 'lessons', questions: 'questions', formsN: 'forms', done: 'Done', open: 'Open', locked: 'Locked', ready: 'Available', soon: 'Coming',
         progress: 'Completed', of: 'of', back: 'Back', backModules: 'Back to modules', startQuiz: 'Start the quiz', retake: 'Retake',
         submit: 'Check my answers', next: 'Next lesson', pass: 'Passed. The next lesson is open.', fail: 'One answer is wrong. Re-read and try again.',
@@ -85,6 +86,24 @@ function esc(text) { return String(text == null ? '' : text).replace(/[&<>"]/g, 
 function save() { store.set('progress', state.progress); }
 function lessonIndex(id) { for (var i = 0; i < C.lessons.length; i++) if (C.lessons[i].id === id) return i; return -1; }
 function isDone(id) { return state.progress.done.indexOf(id) >= 0; }
+function itemsOf(id) { return state.items[id] || {}; }
+function itemDone(id, qi) { return !!itemsOf(id)[qi]; }
+function itemsMastered(id) {
+    var lesson = C.lessons[lessonIndex(id)];
+    if (!lesson) return 0;
+    var n = 0;
+    lesson.quiz.forEach(function (_, qi) { if (itemDone(id, qi)) n++; });
+    return n;
+}
+function itemsAll(id) {
+    var lesson = C.lessons[lessonIndex(id)];
+    return !!lesson && lesson.quiz.every(function (_, qi) { return itemDone(id, qi); });
+}
+function markItem(id, qi, ok) {
+    if (!state.items[id]) state.items[id] = {};
+    if (ok) state.items[id][qi] = 1; else delete state.items[id][qi];
+    store.set('items', state.items);
+}
 function isUnlocked(index) { return index === 0 || isDone(C.lessons[index - 1].id); }
 function go(view) { state.view = view; state.answers = {}; state.checked = false; state.result = null; window.scrollTo(0, 0); render(); }
 
@@ -152,7 +171,7 @@ function renderModule(id) {
             var finished = isDone(lid);
             html += '<button type="button" class="hx-card' + (open ? '' : ' is-locked') + '"' + (open ? ' data-go="lesson:' + lid + '"' : ' disabled') + '>' +
                 '<span class="hx-card-num">' + lesson.num + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(lesson.title)) + '</span>' +
-                '<span class="hx-card-meta">' + lesson.quiz.length + ' ' + u.questions + '</span></span>' +
+                '<span class="hx-card-meta">' + (itemsMastered(lid) && !finished ? u.mastered + ' ' + itemsMastered(lid) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions : lesson.quiz.length + ' ' + u.questions) + '</span></span>' +
                 '<span class="hx-status' + (finished ? ' is-done' : open ? '' : ' is-locked') + '">' + (finished ? u.done : open ? u.open : u.locked) + '</span></button>';
         });
         html += '</div>';
@@ -171,6 +190,7 @@ function renderLesson(id) {
     if (typeof EXTRA !== 'undefined' && EXTRA[id]) html += blocks(EXTRA[id]);
     html += '<div class="callout note"><h4>' + u.factory + '</h4><p>' + esc(t(lesson.factory)) + '</p></div>';
     if (form) html += '<div class="hx-formlink"><div class="hx-formlink-text">' + u.formFor + '</div><button type="button" class="hx-primary" data-go="form:' + form.id + '">' + u.openForm + ': ' + esc(t(form.title)) + '</button></div>';
+    html += '<p class="caption hx-itemprog">' + u.mastered + ' ' + itemsMastered(id) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions + '</p>';
     html += '<div class="hx-cta"><button type="button" class="hx-primary" data-go="quiz:' + id + '">' + (isDone(id) ? u.retake : u.startQuiz) + '</button></div>';
     return html;
 }
@@ -183,7 +203,8 @@ function renderQuiz(id) {
     html += '<h2>' + (state.lang === 'ar' ? 'اختبار: ' : 'Quiz: ') + esc(t(lesson.title)) + '</h2><div class="hx-quiz">';
     lesson.quiz.forEach(function (q, qi) {
         var picked = state.answers[qi];
-        html += '<div class="hx-q"><div class="hx-q-text">' + (qi + 1) + '. ' + esc(t(q.q)) + '</div><div class="hx-opts">';
+        var already = itemDone(id, qi);
+        html += '<div class="hx-q"><div class="hx-q-text">' + (qi + 1) + '. ' + esc(t(q.q)) + (already ? '<span class="hx-itemchip">' + u.itemMastered + '</span>' : '') + '</div><div class="hx-opts">';
         q.opts.forEach(function (opt, oi) {
             var cls = '';
             if (!state.checked) cls = picked === oi ? ' is-picked' : '';
@@ -198,8 +219,10 @@ function renderQuiz(id) {
     if (!state.checked) {
         html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="check"' + (answered ? '' : ' disabled') + '>' + u.submit + '</button>' + (answered ? '' : '<span class="hx-hint">' + u.answerAll + '</span>') + '</div>';
     } else {
+        var left = lesson.quiz.length - itemsMastered(id);
         html += '<div class="hx-cta"><div class="hx-result ' + (allRight ? 'is-right' : 'is-wrong') + '">' + (allRight ? u.pass : u.fail) + '</div>';
-        if (allRight && lessonIndex(id) + 1 < C.lessons.length) html += '<button type="button" class="hx-primary" data-go="lesson:' + C.lessons[lessonIndex(id) + 1].id + '">' + u.next + '</button>';
+        html += '<p class="caption hx-itemprog">' + u.mastered + ' ' + itemsMastered(id) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions + (left ? ' · ' + u.remaining + ' ' + left : '') + '</p>';
+        if (itemsAll(id) && lessonIndex(id) + 1 < C.lessons.length) html += '<button type="button" class="hx-primary" data-go="lesson:' + C.lessons[lessonIndex(id) + 1].id + '">' + u.next + '</button>';
         if (!allRight) html += '<button type="button" class="hx-quiet" data-action="retry">' + u.retake + '</button>';
         html += '</div>';
     }
@@ -443,8 +466,12 @@ document.addEventListener('click', function (event) {
     if (action === 'check') {
         var lesson = C.lessons[lessonIndex(state.view.id)];
         state.checked = true;
-        lesson.quiz.forEach(function (q, i) { if (state.answers[i] !== undefined && state.answers[i] !== q.a) { reviewAdd(lesson.id, i); } });
-        if (lesson.quiz.every(function (q, i) { return state.answers[i] === q.a; }) && !isDone(lesson.id)) { state.progress.done.push(lesson.id); save(); }
+        lesson.quiz.forEach(function (q, i) {
+            if (state.answers[i] === undefined) return;
+            markItem(lesson.id, i, state.answers[i] === q.a);
+            if (state.answers[i] !== q.a) { reviewAdd(lesson.id, i); }
+        });
+        if (itemsAll(lesson.id) && !isDone(lesson.id)) { state.progress.done.push(lesson.id); save(); }
         return render();
     }
     var rpick = el.getAttribute('data-rpick');
@@ -1076,6 +1103,15 @@ function attemptsBlock() {
     return '<h2>' + (ar ? 'آخر المحاولات' : 'Recent attempts') + '</h2><ul class="bullets">' + rows + '</ul>';
 }
 
+
+/* migrate: lessons already completed count as every item mastered */
+C.lessons.forEach(function (l) {
+    if (isDone(l.id) && !state.items[l.id]) {
+        state.items[l.id] = {};
+        l.quiz.forEach(function (_, qi) { state.items[l.id][qi] = 1; });
+        store.set('items', state.items);
+    }
+});
 
 /* ============================================================
    Spaced repetition: wrong answers come back after 1, 3, 7, 21 days
