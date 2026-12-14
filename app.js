@@ -80,7 +80,7 @@ var state = {
     result: null
 };
 var UI = {
-    ar: { mastered: 'اتقنت', ofItems: 'من', remaining: 'متبقي', itemMastered: 'متقن', review: 'مراجعة', reviewEmpty: 'مفيش أسئلة مستحقة للمراجعة دلوقتي.', reviewHint: 'الأسئلة اللي غلطت فيها بترجع بعد 1 و3 و7 و21 يوم. لو جاوبت صح بتخرج من القائمة.', reviewDue: 'مستحق', brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
+    ar: { summary: 'ملخصات', summaryHint: 'ملخص قابل للطباعة لكل موديول: أهم البنود والأرقام والحدود والمصطلحات.', printBtn: 'طباعة / حفظ PDF', summaryPoints: 'أهم النقاط', summaryLimits: 'أرقام وحدود لازم تفضل في دماغك', summaryTerms: 'مصطلحات الموديول', summaryNote: 'الأرقام المعلَّمة بـ«مثال» هي أمثلة توضيحية، مش حدود من المواصفة.', mastered: 'اتقنت', ofItems: 'من', remaining: 'متبقي', itemMastered: 'متقن', review: 'مراجعة', reviewEmpty: 'مفيش أسئلة مستحقة للمراجعة دلوقتي.', reviewHint: 'الأسئلة اللي غلطت فيها بترجع بعد 1 و3 و7 و21 يوم. لو جاوبت صح بتخرج من القائمة.', reviewDue: 'مستحق', brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
         lessons: 'درس', questions: 'سؤال', formsN: 'نموذج', done: 'مكتمل', open: 'ابدأ الدرس', locked: 'مقفول', ready: 'متاح', soon: 'قريبًا',
         progress: 'أتممت', of: 'من', back: 'رجوع', backModules: 'رجوع للموديولات', startQuiz: 'ابدأ الاختبار', retake: 'أعد الاختبار',
         submit: 'صحّح إجاباتي', next: 'الدرس التالي', pass: 'عدّيت. الدرس اللي بعده اتفتح.', fail: 'فيه إجابة غلط. راجع الشرح وحاول تاني.',
@@ -90,7 +90,7 @@ var UI = {
         approved: 'معتمد', addRow: 'إضافة صف', delRow: 'حذف', allGood: 'التسليم مكتمل. المرحلة اللي بعدها اتفتحت.',
         missing: 'التسليم لسه ناقص:', answerAll: 'جاوب على كل الأسئلة الأول.', note: 'تنبيه',
         allXlsx: 'نزّل الـ34 نموذج في ملف Excel واحد', allXlsxHint: 'ملف واحد، 34 ورقة + فهرس، عربي وإنجليزي، جاهز يتفتح في Excel.' },
-    en: { mastered: 'Mastered', ofItems: 'of', remaining: 'remaining', itemMastered: 'mastered', review: 'Review', reviewEmpty: 'No questions are due for review right now.', reviewHint: 'Questions you got wrong come back after 1, 3, 7 and 21 days. Answer correctly and they leave the list.', reviewDue: 'due', brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
+    en: { summary: 'Summaries', summaryHint: 'A printable one-page summary per module: key points, numbers, limits and terms.', printBtn: 'Print / save as PDF', summaryPoints: 'Key points', summaryLimits: 'Numbers and limits to keep in mind', summaryTerms: 'Module terms', summaryNote: 'Numbers marked "example" are illustrative, not limits taken from a standard.', mastered: 'Mastered', ofItems: 'of', remaining: 'remaining', itemMastered: 'mastered', review: 'Review', reviewEmpty: 'No questions are due for review right now.', reviewHint: 'Questions you got wrong come back after 1, 3, 7 and 21 days. Answer correctly and they leave the list.', reviewDue: 'due', brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
         lessons: 'lessons', questions: 'questions', formsN: 'forms', done: 'Done', open: 'Open', locked: 'Locked', ready: 'Available', soon: 'Coming',
         progress: 'Completed', of: 'of', back: 'Back', backModules: 'Back to modules', startQuiz: 'Start the quiz', retake: 'Retake',
         submit: 'Check my answers', next: 'Next lesson', pass: 'Passed. The next lesson is open.', fail: 'One answer is wrong. Re-read and try again.',
@@ -418,9 +418,9 @@ function render() {
     document.title = u.brand + ' — ' + u.tagline;
     document.getElementById('app-sub').textContent = C.lessons.length + ' ' + u.lessons + ' · ' + C.lessons.reduce(function (n, l) { return n + l.quiz.length; }, 0) + ' ' + u.questions + ' · ' + C.forms.length + ' ' + u.formsN;
     var dueCount = reviewDue().length;
-    var nav = [['home', u.modules], ['review', u.review + (dueCount ? ' (' + dueCount + ')' : '')], ['forms', u.forms], ['project', u.project], ['skills', u.skills], ['glossary', u.glossary], ['sources', u.sources]];
+    var nav = [['home', u.modules], ['review', u.review + (dueCount ? ' (' + dueCount + ')' : '')], ['summary', u.summary], ['forms', u.forms], ['project', u.project], ['skills', u.skills], ['glossary', u.glossary], ['sources', u.sources]];
     var v = state.view;
-    var active = (v.name === 'home' || v.name === 'module' || v.name === 'lesson' || v.name === 'quiz') ? 'home' : (v.name === 'form' ? 'forms' : v.name);
+    var active = (v.name === 'home' || v.name === 'module' || v.name === 'lesson' || v.name === 'quiz') ? 'home' : (v.name === 'form' ? 'forms' : (v.name === 'sum' ? 'summary' : v.name));
     document.getElementById('nav').innerHTML = nav.map(function (item) {
         return '<button type="button" class="hx-navlink' + (active === item[0] ? ' is-active' : '') + '" data-go="' + item[0] + '">' + item[1] + '</button>';
     }).join('') + '<button type="button" class="hx-lang" data-action="lang">' + u.lang + '</button>';
@@ -437,6 +437,7 @@ function render() {
     if (v.name === 'project') body = renderProject();
     if (v.name === 'plan') body = renderPlan();
     if (v.name === 'exam') body = renderExam();
+    if (v.name === 'sum') body = v.id ? renderSummary(v.id) : renderSummaryIndex();
     if (v.name === 'review') body = renderReview();
     document.getElementById('main').innerHTML = body;
     document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.0، محدثة 13 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.0, updated 13 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
@@ -446,12 +447,14 @@ document.addEventListener('click', function (event) {
     if (!el) return;
     var goAttr = el.getAttribute('data-go');
     if (goAttr) {
+        if (goAttr === 'summary') return go({ name: 'sum' });
         if (goAttr === 'home' || goAttr === 'review' || goAttr === 'forms' || goAttr === 'glossary' || goAttr === 'sources' || goAttr === 'skills' || goAttr === 'project' || goAttr === 'plan') return go({ name: goAttr });
         var parts = goAttr.split(':');
         if (parts[0] === 'module') return go({ name: 'module', id: parts[1] });
         if (parts[0] === 'lesson') return go({ name: 'lesson', id: parts[1] });
         if (parts[0] === 'quiz') return go({ name: 'quiz', id: parts[1] });
         if (parts[0] === 'form') return go({ name: 'form', id: parts[1] });
+        if (parts[0] === 'summary') return go({ name: 'sum', id: parts[1] });
     }
     var action = el.getAttribute('data-action');
     if (action === 'exam') { return startExam(el.getAttribute('data-scope')); }
@@ -489,6 +492,7 @@ document.addEventListener('click', function (event) {
         else { el.dataset.confirm = '1'; el.textContent = ui().confirm; }
         return;
     }
+    if (action === 'print') { window.print(); return; }
     if (action === 'check') {
         var lesson = C.lessons[lessonIndex(state.view.id)];
         state.checked = true;
@@ -1129,6 +1133,66 @@ function attemptsBlock() {
     return '<h2>' + (ar ? 'آخر المحاولات' : 'Recent attempts') + '</h2><ul class="bullets">' + rows + '</ul>';
 }
 
+
+
+/* ============================================================
+   Printable summaries: one page per module
+   ============================================================ */
+function moduleLessons(id) {
+    var ids = [];
+    C.tracks.filter(function (t) { return t.module === id; }).forEach(function (t) { (t.lessonIds || []).forEach(function (l) { ids.push(l); }); });
+    return ids.map(function (l) { return C.lessons[lessonIndex(l)]; }).filter(Boolean);
+}
+function moduleTerms(id) {
+    var text = moduleLessons(id).map(function (l) { return JSON.stringify(l); }).join(' ');
+    return C.glossary.filter(function (g) { return g.term && text.indexOf(g.term.ar) >= 0; }).slice(0, 10);
+}
+function renderSummaryIndex() {
+    var u = ui();
+    var html = '<h2>' + u.summary + '</h2><p class="caption">' + u.summaryHint + '</p><div class="hx-list">';
+    C.modules.forEach(function (m, i) {
+        var data = (window.MODULE_SUMMARY || {})[m.id];
+        html += '<button type="button" class="hx-card" data-go="summary:' + m.id + '">' +
+            '<span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(m.title)) + '</span>' +
+            '<span class="hx-card-meta">' + (data ? (data.points.length + ' ' + u.summaryPoints + ' · ' + data.limits.length + ' ' + u.summaryLimits) : u.soon) + '</span></span>' +
+            '<span class="hx-status">' + u.open + '</span></button>';
+    });
+    html += '</div>';
+    return html;
+}
+function renderSummary(id) {
+    var u = ui();
+    var m = C.modules.filter(function (x) { return x.id === id; })[0];
+    var data = (window.MODULE_SUMMARY || {})[id];
+    if (!m) return '<p>' + u.soon + '</p>';
+    var meta = (window.EXTRA_MODULE_META || {})[id];
+    var html = '<div class="hx-sumprint">';
+    html += '<button type="button" class="hx-quiet hx-back hx-noprint" data-go="summary">' + u.back + '</button>';
+    html += '<h2>' + esc(t(m.title)) + '</h2>';
+    html += '<p class="hx-sumhead">' + u.brand + ' — ' + u.summary + ' · ' + new Date().toISOString().slice(0, 10) + '</p>';
+    if (meta) {
+        html += '<p class="hx-summeta">' + (state.lang === 'ar' ? 'الإصدار المبني عليه: ' : 'Built on: ') + esc(t(meta.v)) + ' · ' + (state.lang === 'ar' ? 'آخر مراجعة: ' : 'Last reviewed: ') + esc(meta.r) + '</p>';
+    }
+    if (!data) return html + '<p class="caption">' + u.soon + '</p></div>';
+    html += '<div class="hx-sumsec"><h3>' + u.summaryPoints + '</h3><ul class="bullets">';
+    data.points.forEach(function (p) { html += '<li>' + esc(t(p)) + '</li>'; });
+    html += '</ul></div>';
+    html += '<div class="hx-sumsec"><h3>' + u.summaryLimits + '</h3><ul class="bullets hx-sumlimits">';
+    data.limits.forEach(function (p) { html += '<li>' + esc(t(p)) + '</li>'; });
+    html += '</ul></div>';
+    var terms = moduleTerms(id);
+    if (terms.length) {
+        html += '<div class="hx-sumsec"><h3>' + u.summaryTerms + '</h3><dl class="hx-sumterms">';
+        terms.forEach(function (g) {
+            html += '<dt>' + esc(t(g.term)) + '</dt><dd>' + esc(t(g.def)) + (g.src ? ' <span class="hx-sumref">(' + esc(g.src) + ')</span>' : '') + '</dd>';
+        });
+        html += '</dl></div>';
+    }
+    html += '<p class="hx-sumnote">' + u.summaryNote + '</p>';
+    html += '<div class="hx-cta hx-noprint"><button type="button" class="hx-primary" data-action="print">' + u.printBtn + '</button></div>';
+    html += '</div>';
+    return html;
+}
 
 /* migrate: lessons already completed count as every item mastered */
 C.lessons.forEach(function (l) {
