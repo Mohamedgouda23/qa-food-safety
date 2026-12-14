@@ -13,6 +13,12 @@ if (window.EXTRA_LESSONS && window.EXTRA_LESSONS.length) {
     var drop = window.EXTRA_REMOVE || [];
     C.lessons = C.lessons.filter(function (l) { return drop.indexOf(l.id) < 0; }).concat(window.EXTRA_LESSONS);
 }
+if (window.EXTRA_QUIZ) {
+    C.lessons.forEach(function (l) {
+        var extra = window.EXTRA_QUIZ[l.id];
+        if (extra && extra.length) { l.quiz = (l.quiz || []).concat(extra); }
+    });
+}
 if (window.EXTRA_MODULES && window.EXTRA_MODULES.length) {
     window.EXTRA_MODULES.forEach(function (m) {
         var afterId = m.after;
