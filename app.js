@@ -43,6 +43,20 @@ if (window.EXTRA_TRACKS_REPLACE) {
 if (window.EXTRA_GLOSSARY && window.EXTRA_GLOSSARY.length) {
     C.glossary = C.glossary.concat(window.EXTRA_GLOSSARY);
 }
+/* Display order: modules in display order, then track order inside each module.
+   The gate follows this order, not the position of a lesson in the merged array. */
+var ORDER = (function () {
+    var out = [];
+    function push(id) { if (lessonIndex(id) >= 0 && out.indexOf(id) < 0) out.push(id); }
+    C.modules.forEach(function (m) {
+        C.tracks.filter(function (t) { return t.module === m.id; }).forEach(function (t) {
+            (t.lessonIds || []).forEach(push);
+        });
+    });
+    C.lessons.forEach(function (l) { push(l.id); });
+    return out;
+})();
+
 var store = {
     get: function (key, fallback) { try { var raw = localStorage.getItem('haccp.' + key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; } },
     set: function (key, value) { try { localStorage.setItem('haccp.' + key, JSON.stringify(value)); } catch (e) {} }
@@ -104,7 +118,11 @@ function markItem(id, qi, ok) {
     if (ok) state.items[id][qi] = 1; else delete state.items[id][qi];
     store.set('items', state.items);
 }
-function isUnlocked(index) { return index === 0 || isDone(C.lessons[index - 1].id); }
+function displayIndex(id) { return ORDER.indexOf(id); }
+function isUnlocked(id) {
+    var i = displayIndex(id);
+    return i <= 0 || isDone(ORDER[i - 1]);
+}
 function go(view) { state.view = view; state.answers = {}; state.checked = false; state.result = null; window.scrollTo(0, 0); render(); }
 
 function blocks(list) {
@@ -167,10 +185,10 @@ function renderModule(id) {
         html += '<h2>' + esc(t(track.title)) + '</h2><div class="hx-list">';
         track.lessonIds.forEach(function (lid) {
             var lesson = C.lessons[lessonIndex(lid)];
-            var open = isUnlocked(lessonIndex(lid));
+            var open = isUnlocked(lid);
             var finished = isDone(lid);
             html += '<button type="button" class="hx-card' + (open ? '' : ' is-locked') + '"' + (open ? ' data-go="lesson:' + lid + '"' : ' disabled') + '>' +
-                '<span class="hx-card-num">' + lesson.num + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(lesson.title)) + '</span>' +
+                '<span class="hx-card-num">' + (displayIndex(lid) + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(lesson.title)) + '</span>' +
                 '<span class="hx-card-meta">' + (itemsMastered(lid) && !finished ? u.mastered + ' ' + itemsMastered(lid) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions : lesson.quiz.length + ' ' + u.questions) + '</span></span>' +
                 '<span class="hx-status' + (finished ? ' is-done' : open ? '' : ' is-locked') + '">' + (finished ? u.done : open ? u.open : u.locked) + '</span></button>';
         });
@@ -222,7 +240,7 @@ function renderQuiz(id) {
         var left = lesson.quiz.length - itemsMastered(id);
         html += '<div class="hx-cta"><div class="hx-result ' + (allRight ? 'is-right' : 'is-wrong') + '">' + (allRight ? u.pass : u.fail) + '</div>';
         html += '<p class="caption hx-itemprog">' + u.mastered + ' ' + itemsMastered(id) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions + (left ? ' · ' + u.remaining + ' ' + left : '') + '</p>';
-        if (itemsAll(id) && lessonIndex(id) + 1 < C.lessons.length) html += '<button type="button" class="hx-primary" data-go="lesson:' + C.lessons[lessonIndex(id) + 1].id + '">' + u.next + '</button>';
+        if (itemsAll(id) && displayIndex(id) + 1 < ORDER.length) html += '<button type="button" class="hx-primary" data-go="lesson:' + ORDER[displayIndex(id) + 1] + '">' + u.next + '</button>';
         if (!allRight) html += '<button type="button" class="hx-quiet" data-action="retry">' + u.retake + '</button>';
         html += '</div>';
     }
