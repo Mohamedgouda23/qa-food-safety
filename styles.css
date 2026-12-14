@@ -450,3 +450,7 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
 
 /* review view */
 .hx-q-meta{font-size:var(--fs-xs);color:var(--c-text-3);margin-bottom:4px}
+
+/* item-level gate */
+.hx-itemchip{display:inline-block;margin-inline-start:8px;font-size:var(--fs-xs);color:#0f6b4a;background:#e3f2ea;border-radius:999px;padding:1px 8px}
+.hx-itemprog{margin:8px 0}
