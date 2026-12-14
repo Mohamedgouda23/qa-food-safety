@@ -43,6 +43,13 @@ if (window.EXTRA_TRACKS_REPLACE) {
 if (window.EXTRA_GLOSSARY && window.EXTRA_GLOSSARY.length) {
     C.glossary = C.glossary.concat(window.EXTRA_GLOSSARY);
 }
+/* Lessons whose own form was never written point at the closest existing form,
+   so every lesson still opens a usable document (no lesson is left without one). */
+var FORM_FALLBACK = { f1: 'f-haccp', f3: 'f-hazard', s13: 'f-iso-context' };
+C.lessons.forEach(function (l) {
+    if (!l.formId && FORM_FALLBACK[l.id]) l.formId = FORM_FALLBACK[l.id];
+});
+
 /* Display order: modules in display order, then track order inside each module.
    The gate follows this order, not the position of a lesson in the merged array. */
 var ORDER = (function () {
