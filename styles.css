@@ -461,3 +461,31 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
 /* item-level gate */
 .hx-itemchip{display:inline-block;margin-inline-start:8px;font-size:var(--fs-xs);color:#0f6b4a;background:#e3f2ea;border-radius:999px;padding:1px 8px}
 .hx-itemprog{margin:8px 0}
+
+/* ============================================================
+   Printable module summaries
+   ============================================================ */
+.hx-sumprint{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-md);padding:var(--sp-4)}
+.hx-sumhead{margin:0;font-size:var(--fs-xs);color:var(--c-text-3)}
+.hx-summeta{margin:4px 0 var(--sp-4);font-size:var(--fs-xs);color:var(--c-text-3)}
+.hx-sumsec{margin-bottom:var(--sp-4)}
+.hx-sumsec h3{font-size:var(--fs-md);margin:0 0 var(--sp-2)}
+.hx-sumlimits li{font-weight:600}
+.hx-sumterms{margin:0;display:grid;gap:6px}
+.hx-sumterms dt{font-weight:700;font-size:var(--fs-sm)}
+.hx-sumterms dd{margin:0 0 6px;font-size:var(--fs-sm);color:var(--c-text-2);line-height:1.7}
+.hx-sumref{color:var(--c-text-3);font-size:var(--fs-xs)}
+.hx-sumnote{font-size:var(--fs-xs);color:var(--c-text-3);border-top:1px solid var(--c-line);padding-top:var(--sp-2)}
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .app { box-shadow: none !important; border: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; }
+  .app-head, .hx-nav, .app-foot, .hx-cta, .hx-noprint, .hx-back { display: none !important; }
+  .hx-sumprint { border: 0 !important; padding: 0 !important; background: #fff !important; }
+  .hx-sumsec, .hx-sumterms dt, .hx-sumterms dd { break-inside: avoid; page-break-inside: avoid; }
+  .hx-sumsec h3 { break-after: avoid; page-break-after: avoid; }
+  h2 { font-size: 18pt; margin: 0 0 4pt; }
+  .hx-sumsec h3 { font-size: 12pt; }
+  li, dd { font-size: 10.5pt; line-height: 1.45; }
+  a[href]::after { content: ""; }
+}
