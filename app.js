@@ -82,7 +82,7 @@ var UI = {
         saved: 'تقدمك محفوظ على جهازك.', rate: 'قيّم نفسك 1–5', gaps: 'الفجوات', noGaps: 'مفيش فجوات مسجلة.', gapHint: 'المهارات اللي قيّمتها 3 أو أقل.',
         approved: 'معتمد', addRow: 'إضافة صف', delRow: 'حذف', allGood: 'التسليم مكتمل. المرحلة اللي بعدها اتفتحت.',
         missing: 'التسليم لسه ناقص:', answerAll: 'جاوب على كل الأسئلة الأول.', note: 'تنبيه',
-        allXlsx: 'نزّل الـ27 نموذج في ملف Excel واحد', allXlsxHint: 'ملف واحد، 27 ورقة، عربي وإنجليزي، جاهز يتفتح في Excel.' },
+        allXlsx: 'نزّل الـ34 نموذج في ملف Excel واحد', allXlsxHint: 'ملف واحد، 34 ورقة + فهرس، عربي وإنجليزي، جاهز يتفتح في Excel.' },
     en: { mastered: 'Mastered', ofItems: 'of', remaining: 'remaining', itemMastered: 'mastered', review: 'Review', reviewEmpty: 'No questions are due for review right now.', reviewHint: 'Questions you got wrong come back after 1, 3, 7 and 21 days. Answer correctly and they leave the list.', reviewDue: 'due', brand: 'Quality & Food Safety', tagline: 'From basics to quality manager', navLabel: 'Navigation', modules: 'Modules', forms: 'Forms', project: 'Project', skills: 'Skills', glossary: 'Glossary', sources: 'Sources', lang: 'العربية',
         lessons: 'lessons', questions: 'questions', formsN: 'forms', done: 'Done', open: 'Open', locked: 'Locked', ready: 'Available', soon: 'Coming',
         progress: 'Completed', of: 'of', back: 'Back', backModules: 'Back to modules', startQuiz: 'Start the quiz', retake: 'Retake',
@@ -92,7 +92,7 @@ var UI = {
         saved: 'Your progress is saved on this device.', rate: 'Rate yourself 1-5', gaps: 'Gaps', noGaps: 'No gaps recorded.', gapHint: 'Skills you rated 3 or below.',
         approved: 'Approved', addRow: 'Add a row', delRow: 'Remove', allGood: 'Submission complete. The next stage is open.',
         missing: 'Not there yet:', answerAll: 'Answer every question first.', note: 'Note',
-        allXlsx: 'Download all 27 forms as one Excel file', allXlsxHint: 'One workbook, 27 sheets, Arabic and English, ready to open in Excel.' }
+        allXlsx: 'Download all 34 forms as one Excel file', allXlsxHint: 'One workbook, 34 sheets plus an index, Arabic and English, ready to open in Excel.' }
 };
 function t(value) { return value ? (value[state.lang] || value.ar || '') : ''; }
 function ui() { return UI[state.lang]; }
