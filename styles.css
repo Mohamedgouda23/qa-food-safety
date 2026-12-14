@@ -219,10 +219,17 @@ strong{font-weight:700}
   transition:border-color var(--dur-1) var(--ease),background var(--dur-1) var(--ease);
 }
 .hx-opt:hover{border-color:var(--c-line-strong);background:var(--c-surface-2)}
+.hx-opt{align-items:center}
+.hx-opt > span:last-child{flex:1;min-width:0;text-align:start}
 .hx-opt-mark{
-  flex:0 0 18px;height:18px;margin-top:3px;border:1.5px solid var(--c-line-strong);
-  border-radius:var(--r-pill);
+  flex:0 0 20px;width:20px;height:20px;margin:0;
+  display:flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--c-line-strong);border-radius:var(--r-pill);
+  transition:background var(--dur-1) var(--ease),border-color var(--dur-1) var(--ease);
 }
+.hx-opt.is-picked .hx-opt-mark::after,
+.hx-opt.is-right .hx-opt-mark::after{content:'\2713';color:#fff;font-size:12px;line-height:1;font-weight:700}
+.hx-opt.is-wrong .hx-opt-mark::after{content:'\2715';color:#fff;font-size:11px;line-height:1;font-weight:700}
 .hx-opt.is-picked{border-color:var(--c-brand);background:var(--c-brand-weak)}
 .hx-opt.is-picked .hx-opt-mark{border-color:var(--c-brand);background:var(--c-brand)}
 .hx-opt.is-right{border-color:var(--c-ok);background:var(--c-ok-weak)}
