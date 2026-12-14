@@ -13,6 +13,12 @@ if (window.EXTRA_LESSONS && window.EXTRA_LESSONS.length) {
     var drop = window.EXTRA_REMOVE || [];
     C.lessons = C.lessons.filter(function (l) { return drop.indexOf(l.id) < 0; }).concat(window.EXTRA_LESSONS);
 }
+if (window.EXTRA_QUIZ_DROP) {
+    C.lessons.forEach(function (l) {
+        var drop = (window.EXTRA_QUIZ_DROP || {})[l.id];
+        if (drop && drop.length) { l.quiz = l.quiz.filter(function (q, i) { return drop.indexOf(i) < 0; }); }
+    });
+}
 if (window.EXTRA_QUIZ) {
     C.lessons.forEach(function (l) {
         var extra = window.EXTRA_QUIZ[l.id];
@@ -164,10 +170,18 @@ function renderHome() {
         var list = C.lessons.filter(function (l) { return l.module === m.id; });
         var done = list.filter(function (l) { return isDone(l.id); }).length;
         var ready = m.status === 'ready';
-        html += '<button type="button" class="hx-card' + (ready ? '' : ' is-soon') + '" data-go="module:' + m.id + '">' +
+        var firstId = null;
+        for (var k = 0; k < ORDER.length; k++) { var L = C.lessons[lessonIndex(ORDER[k])]; if (L && L.module === m.id) { firstId = ORDER[k]; break; } }
+        var locked = ready && firstId ? !isUnlocked(firstId) : false;
+        var prevId = locked ? ORDER[displayIndex(firstId) - 1] : null;
+        var prevLesson = prevId ? C.lessons[lessonIndex(prevId)] : null;
+        var metaText = !ready ? esc(t(m.summary).slice(0, 120))
+            : locked ? (state.lang === 'ar' ? 'مقفول — خلّص درس «' : 'Locked - finish "') + esc(t(prevLesson.title)) + (state.lang === 'ar' ? '» الأول' : '" first')
+            : list.length + ' ' + u.lessons + ' · ' + u.progress + ' ' + done;
+        html += '<button type="button" class="hx-card' + (ready ? (locked ? ' is-locked' : '') : ' is-soon') + '" data-go="module:' + m.id + '">' +
             '<span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(m.title)) + '</span>' +
-            '<span class="hx-card-meta">' + (ready ? list.length + ' ' + u.lessons + ' · ' + u.progress + ' ' + done : esc(t(m.summary).slice(0, 120))) + '</span></span>' +
-            '<span class="hx-status' + (ready ? ' is-done' : '') + '">' + (ready ? u.ready : u.soon) + '</span></button>';
+            '<span class="hx-card-meta">' + metaText + '</span></span>' +
+            '<span class="hx-status' + (locked ? ' is-locked' : ready ? ' is-done' : '') + '">' + (locked ? u.locked : ready ? u.ready : u.soon) + '</span></button>';
     });
     html += '</div>';
     html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="all">' + (state.lang === 'ar' ? 'امتحان شامل (30 سؤال عشوائي)' : 'Comprehensive exam (30 random questions)') + '</button></div>';
@@ -440,7 +454,7 @@ function render() {
     if (v.name === 'sum') body = v.id ? renderSummary(v.id) : renderSummaryIndex();
     if (v.name === 'review') body = renderReview();
     document.getElementById('main').innerHTML = body;
-    document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.0، محدثة 13 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.0, updated 13 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
+    document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.0، محدثة 14 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.0, updated 14 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
 }
 document.addEventListener('click', function (event) {
     var el = event.target.closest('[data-go],[data-action],[data-pick],[data-rpick],[data-rate],[data-stage],[data-addrow],[data-delrow]');
