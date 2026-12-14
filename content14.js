@@ -99,8 +99,8 @@ window.MODULE_SUMMARY = {
     "en": "Metal detection: 1.5 mm ferrous, 2.0 mm non-ferrous, 2.5 mm stainless (example)."
    },
    {
-    "ar": "مراجعة صمام التحويل 4 مرات في الوردية (كل ساعتين) (مثال).",
-    "en": "Diversion valve checked 4 times a shift, every two hours (example)."
+    "ar": "مراجعة صمام التحويل مرة كل وردية، وفحص كاشف المعادن 10 مرات في وردية 8 ساعات (مثال).",
+    "en": "The diversion valve is reviewed once a shift, and the metal detector is checked 10 times across an 8-hour shift (example)."
    },
    {
     "ar": "حد الـrework 5% من وزن الدفعة ومرة واحدة (مثال).",
