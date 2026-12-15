@@ -531,3 +531,12 @@ p,li,.hx-term-def,.hx-card-meta,.hx-source,.hx-srclink{text-align:start;overflow
   .hx-card{gap:var(--sp-2)}
   .hx-card-num{flex-basis:28px;height:28px}
 }
+
+
+/* Mobile nav scroll affordance */
+@media(max-width:620px){
+  .hx-nav{scrollbar-width:thin;scrollbar-color:var(--c-brand) transparent;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+  .hx-nav::-webkit-scrollbar{display:block;height:4px}
+  .hx-nav::-webkit-scrollbar-thumb{background:var(--c-brand);border-radius:999px}
+  .hx-nav::-webkit-scrollbar-track{background:transparent}
+}

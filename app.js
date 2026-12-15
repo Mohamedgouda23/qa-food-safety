@@ -63,6 +63,9 @@ if (window.EXTRA_GLOSSARY && window.EXTRA_GLOSSARY.length) {
         seenTerms[key] = 1;
         return true;
     });
+    if (!C.sources.some(function (x) { return x.id === 'iso22000-amd1'; })) {
+        C.sources.splice(3, 0, { id: 'iso22000-amd1', label: 'ISO 22000:2018/Amd 1:2024', title: { ar: 'تعديل التغيرات المناخية لنظام إدارة سلامة الغذاء', en: 'Climate action changes amendment for food safety management systems' }, citation: { ar: 'ISO 22000:2018/Amd 1:2024، منشور في فبراير 2024.', en: 'ISO 22000:2018/Amd 1:2024, published February 2024.' }, url: 'https://www.iso.org/standard/88410.html' });
+    }
     var seenSources = {};
     C.sources = C.sources.filter(function (s) {
         if (s.id === 'cxg69' && !s.url) s.url = 'https://codex.fao.org/restapi/searchstandard/CXG_069e.pdf?lang=en&id=7245';
@@ -564,7 +567,7 @@ document.addEventListener('click', function (event) {
     var pick = el.getAttribute('data-pick');
     if (pick) {
         var p = pick.split(':');
-        if (state.view.name === 'exam') { state.exam.answers[Number(p[0])] = Number(p[1]); return render(); }
+        if (state.view.name === 'exam') { state.exam.answers[Number(p[0])] = Number(p[1]); saveExam(); return render(); }
         state.answers[Number(p[0])] = Number(p[1]);
         return render();
     }
@@ -1176,6 +1179,22 @@ function shuffle(arr) {
     }
     return a;
 }
+function saveExam() {
+    if (!state.exam) return;
+    store.set('exam', { scope: state.exam.scope, answers: state.exam.answers, result: state.exam.result,
+        items: state.exam.items.map(function (it) { return { lid: it.lid, qi: it.qi, order: it.order, answer: it.answer }; }) });
+}
+function loadExam() {
+    var saved = store.get('exam', null);
+    if (!saved || !saved.items || !saved.items.length) return;
+    var items = [];
+    for (var i = 0; i < saved.items.length; i++) {
+        var it = saved.items[i], lesson = C.lessons[lessonIndex(it.lid)];
+        if (!lesson || !lesson.quiz[it.qi]) return;
+        items.push({ lid: it.lid, qi: it.qi, q: lesson.quiz[it.qi], order: it.order, answer: it.answer });
+    }
+    state.exam = { scope: saved.scope, items: items, answers: saved.answers || {}, result: saved.result || null };
+}
 function startExam(scope) {
     var pool = examPool(scope);
     var n = scope === 'all' ? Math.min(30, pool.length) : Math.min(15, pool.length);
@@ -1184,6 +1203,7 @@ function startExam(scope) {
         return { lid: item.lid, qi: item.qi, q: item.q, order: order, answer: order.indexOf(item.q.a) };
     });
     state.exam = { scope: scope, items: picked, answers: {}, result: null };
+    saveExam();
     go({ name: 'exam' });
 }
 function examScore() {
@@ -1199,12 +1219,13 @@ function submitExam() {
     var log = store.get('attempts', []);
     log.unshift({ ts: new Date().toISOString(), scope: e.scope, right: sc.right, total: sc.total });
     store.set('attempts', log.slice(0, 50));
+    saveExam();
     render();
 }
 function renderExam() {
     var e = state.exam;
     var ar = state.lang === 'ar';
-    if (!e) return '<h2>' + (ar ? 'امتحان' : 'Exam') + '</h2>';
+    if (!e) return '<h2>' + (ar ? 'امتحان شامل تدريبي' : 'Comprehensive practice exam') + '</h2><p class="caption">' + (ar ? 'ابدأ محاولة جديدة من 30 سؤال عشوائي.' : 'Start a new attempt with 30 random questions.') + '</p><div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="all">' + (ar ? 'ابدأ الامتحان' : 'Start the exam') + '</button> <button type="button" class="hx-quiet" data-go="home">' + (ar ? 'رجوع للموديولات' : 'Back to modules') + '</button></div>';
     var scopeName = e.scope === 'all' ? (ar ? 'امتحان شامل على كل التطبيق' : 'Comprehensive exam across the app')
         : (ar ? 'امتحان موديول: ' : 'Module exam: ') + esc(t((C.modules.filter(function (m) { return m.id === e.scope; })[0] || {}).title));
     var answeredCount = e.items.filter(function (_, i) { return e.answers[i] !== undefined; }).length;
@@ -1416,6 +1437,7 @@ window.hxImportProgress = function (input) {
     };
     reader.readAsText(file);
 };
+loadExam();
 state.view = viewFromRoute();
 if (!window.location.hash) {
     var initialRoute = routeFor(state.view);
