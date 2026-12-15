@@ -49,6 +49,29 @@ if (window.EXTRA_TRACKS_REPLACE) {
 if (window.EXTRA_GLOSSARY && window.EXTRA_GLOSSARY.length) {
     C.glossary = C.glossary.concat(window.EXTRA_GLOSSARY);
 }
+/* Content QA pass: remove exact duplicate glossary entries, disambiguate
+   validation vs shelf life, fix a mixed-language typo, and remove duplicate
+   source records while filling the official Codex CXG 69-2008 link. */
+(function () {
+    var seenTerms = {};
+    C.glossary = C.glossary.filter(function (g) {
+        if (g.term && g.term.ar === 'صلاحية' && g.term.en === 'Validation') g.term.ar = 'التحقق من الصلاحية (Validation)';
+        if (g.term && g.term.ar === 'صلاحية' && g.term.en === 'Shelf life') g.term.ar = 'مدة الصلاحية (Shelf life)';
+        if (g.def && g.def.ar) g.def.ar = g.def.ar.replace('تتcontrol', 'تتضبط');
+        var key = ((g.term && g.term.ar) || '').trim().toLowerCase();
+        if (seenTerms[key]) return false;
+        seenTerms[key] = 1;
+        return true;
+    });
+    var seenSources = {};
+    C.sources = C.sources.filter(function (s) {
+        if (s.id === 'cxg69' && !s.url) s.url = 'https://codex.fao.org/restapi/searchstandard/CXG_069e.pdf?lang=en&id=7245';
+        var key = (s.url || s.label || '').trim().toLowerCase();
+        if (s.url && seenSources[key] && /11/.test(s.label)) return false;
+        seenSources[key] = 1;
+        return true;
+    });
+})();
 /* Lessons whose own form was never written point at the closest existing form,
    so every lesson still opens a usable document (no lesson is left without one). */
 var FORM_FALLBACK = { f1: 'f-haccp', f3: 'f-hazard', s13: 'f-iso-context' };
@@ -83,7 +106,10 @@ var state = {
     items: store.get('items', {}),
     passed: store.get('project.passed', []),
     openStage: null,
-    result: null
+    result: null,
+    optionOrders: {},
+    installPrompt: null,
+    preview: store.get('preview', false)
 };
 var UI = {
     ar: { summary: 'ملخصات', summaryHint: 'ملخص قابل للطباعة لكل موديول: أهم البنود والأرقام والحدود والمصطلحات.', printBtn: 'طباعة / حفظ PDF', summaryPoints: 'أهم النقاط', summaryLimits: 'أرقام وحدود لازم تفضل في دماغك', summaryTerms: 'مصطلحات الموديول', summaryNote: 'الأرقام المعلَّمة بـ«مثال» هي أمثلة توضيحية، مش حدود من المواصفة.', mastered: 'اتقنت', ofItems: 'من', remaining: 'متبقي', itemMastered: 'متقن', review: 'مراجعة', reviewEmpty: 'مفيش أسئلة مستحقة للمراجعة دلوقتي.', reviewHint: 'الأسئلة اللي غلطت فيها بترجع بعد 1 و3 و7 و21 يوم. لو جاوبت صح بتخرج من القائمة.', reviewDue: 'مستحق', brand: 'الجودة وسلامة الغذاء', tagline: 'من الأساس لمدير جودة', navLabel: 'التنقل', modules: 'الموديولات', forms: 'النماذج', project: 'المشروع', skills: 'المهارات', glossary: 'المصطلحات', sources: 'المراجع', lang: 'English',
@@ -133,10 +159,59 @@ function markItem(id, qi, ok) {
 }
 function displayIndex(id) { return ORDER.indexOf(id); }
 function isUnlocked(id) {
+    if (state.preview) return true;
     var i = displayIndex(id);
     return i <= 0 || isDone(ORDER[i - 1]);
 }
-function go(view) { state.view = view; state.answers = {}; state.checked = false; state.result = null; window.scrollTo(0, 0); render(); }
+function routeFor(view) {
+    if (!view || view.name === 'home') return '#/modules';
+    if (view.name === 'sum') return view.id ? '#/summary/' + encodeURIComponent(view.id) : '#/summary';
+    if (view.name === 'exam') return '#/exam';
+    return '#/' + view.name + (view.id ? '/' + encodeURIComponent(view.id) : '');
+}
+function viewFromRoute() {
+    var raw = (window.location.hash || '').replace(/^#\/?/, '');
+    if (!raw) return store.get('lastView', { name: 'home' });
+    var parts = raw.split('/').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
+    var name = parts[0], id = parts[1];
+    if (name === 'modules' || name === 'home') return { name: 'home' };
+    if (['review','forms','glossary','sources','skills','project','plan'].indexOf(name) >= 0) return { name: name };
+    if (name === 'summary') return id ? { name: 'sum', id: id } : { name: 'sum' };
+    if (['module','lesson','quiz','form'].indexOf(name) >= 0 && id) return { name: name, id: id };
+    return { name: 'home' };
+}
+function go(view, replaceRoute) {
+    state.view = view;
+    state.answers = {};
+    state.checked = false;
+    state.result = null;
+    if (view.name === 'quiz') state.optionOrders = {};
+    store.set('lastView', view);
+    var route = routeFor(view);
+    if (window.location.hash !== route) {
+        if (replaceRoute && window.history && window.history.replaceState) window.history.replaceState(null, '', route);
+        else window.location.hash = route;
+    }
+    window.scrollTo(0, 0);
+    render();
+}
+window.addEventListener('hashchange', function () {
+    var next = viewFromRoute();
+    if (JSON.stringify(next) !== JSON.stringify(state.view)) go(next, true);
+});
+window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    state.installPrompt = event;
+    if (state.view.name === 'home') render();
+});
+window.addEventListener('appinstalled', function () { state.installPrompt = null; render(); });
+function nextLessonId() {
+    for (var i = 0; i < ORDER.length; i++) if (!isDone(ORDER[i])) return ORDER[i];
+    return ORDER[0];
+}
+function moduleMinutes(list) { return Math.max(10, list.length * 18); }
+function openPracticeLabel() { return state.lang === 'ar' ? 'تدريب مفتوح' : 'Open practice'; }
+function previewLabel() { return state.preview ? (state.lang === 'ar' ? 'إيقاف وضع المعاينة' : 'Turn preview off') : (state.lang === 'ar' ? 'وضع المعاينة للخبرة' : 'Preview mode for experienced engineers'); }
 
 function blocks(list) {
     return list.map(function (b) {
@@ -163,7 +238,12 @@ function renderHome() {
     var u = ui();
     var doneCount = C.lessons.filter(function (l) { return isDone(l.id); }).length;
     var percent = Math.round(doneCount / C.lessons.length * 100);
-    var html = '<div class="hx-progress"><div class="hx-progress-line"><span class="hx-progress-fill" style="width:' + percent + '%"></span></div><div class="hx-progress-text">' + u.progress + ' ' + doneCount + ' ' + u.of + ' ' + C.lessons.length + ' ' + u.lessons + '</div></div>';
+    var nextId = nextLessonId();
+    var nextLesson = C.lessons[lessonIndex(nextId)];
+    var totalMinutes = moduleMinutes(C.lessons);
+    var html = '<section class="hx-hero"><div class="hx-hero-copy"><h2>' + (state.lang === 'ar' ? 'مسار عملي لمهندس الجودة وسلامة الغذاء' : 'A practical path for quality and food-safety engineers') + '</h2><p>' + (state.lang === 'ar' ? 'مجاني، بدون حساب، وتقدمك محفوظ على جهازك. مناسب للمبتدئ والمتوسط، مع معاينة مفتوحة للمهندس صاحب الخبرة.' : 'Free, no account, and your progress stays on your device. Built for beginners and intermediate engineers, with preview mode for experienced engineers.') + '</p><p class="caption">' + (state.lang === 'ar' ? 'الوقت التقديري للمسار كله: حوالي ' : 'Estimated time for the full path: about ') + Math.round(totalMinutes / 60) + (state.lang === 'ar' ? ' ساعة دراسة وتدريب.' : ' hours of study and practice.') + '</p></div><div class="hx-hero-actions"><button type="button" class="hx-primary" data-go="lesson:' + nextId + '">' + (doneCount ? (state.lang === 'ar' ? 'كمّل من حيث وقفت' : 'Continue where you left off') : (state.lang === 'ar' ? 'ابدأ الدرس الأول' : 'Start lesson 1')) + '</button><div class="caption">' + esc(t(nextLesson.title)) + '</div>' + (state.installPrompt ? '<button type="button" class="hx-quiet" data-action="install">' + (state.lang === 'ar' ? 'ثبّت التطبيق على جهازك' : 'Install the app') + '</button>' : '<div class="caption">' + (state.lang === 'ar' ? 'يعمل دون إنترنت بعد أول تحميل، ويمكن تثبيته من قائمة المتصفح.' : 'Works offline after first load and can be installed from the browser menu.') + '</div>') + '<button type="button" class="hx-quiet" data-action="preview">' + previewLabel() + '</button></div></section>';
+    html += '<div class="hx-progress"><div class="hx-progress-line"><span class="hx-progress-fill" style="width:' + percent + '%"></span></div><div class="hx-progress-text">' + u.progress + ' ' + doneCount + ' ' + u.of + ' ' + C.lessons.length + ' ' + u.lessons + '</div></div>';
+    html += '<div class="hx-searchbox"><label class="hx-field-label" for="hx-global-search">' + (state.lang === 'ar' ? 'ابحث في الدروس والنماذج' : 'Search lessons and forms') + '</label><input id="hx-global-search" class="hx-input" type="search" placeholder="' + (state.lang === 'ar' ? 'مثال: HACCP، معايرة، نموذج تدقيق...' : 'Example: HACCP, calibration, audit form...') + '" oninput="window.hxGlobalSearch(this)"><div id="hx-search-results" class="hx-list"></div></div>';
     html += '<h2>' + esc(t({ ar: 'قبل ما تبدأ', en: 'Before you start' })) + '</h2><ul class="bullets">' + C.howto.map(function (i) { return '<li>' + esc(t(i)) + '</li>'; }).join('') + '</ul>';
     html += '<h2>' + u.modules + '</h2><div class="hx-list">';
     C.modules.forEach(function (m, i) {
@@ -175,17 +255,21 @@ function renderHome() {
         var locked = ready && firstId ? !isUnlocked(firstId) : false;
         var prevId = locked ? ORDER[displayIndex(firstId) - 1] : null;
         var prevLesson = prevId ? C.lessons[lessonIndex(prevId)] : null;
+        var questionCount = list.reduce(function (n, l) { return n + l.quiz.length; }, 0);
+        var moduleMeta = list.length + ' ' + u.lessons + ' · ' + questionCount + ' ' + u.questions + ' · ' + (state.lang === 'ar' ? 'حوالي ' : 'about ') + moduleMinutes(list) + (state.lang === 'ar' ? ' دقيقة' : ' min');
         var metaText = !ready ? esc(t(m.summary).slice(0, 120))
-            : locked ? (state.lang === 'ar' ? 'مقفول — خلّص درس «' : 'Locked - finish "') + esc(t(prevLesson.title)) + (state.lang === 'ar' ? '» الأول' : '" first')
-            : list.length + ' ' + u.lessons + ' · ' + u.progress + ' ' + done;
+            : locked ? moduleMeta + ' · ' + (state.lang === 'ar' ? 'مقفول — خلّص درس «' : 'Locked - finish "') + esc(t(prevLesson.title)) + (state.lang === 'ar' ? '» الأول' : '" first') + '<br>' + esc(t(m.summary).slice(0, 140))
+            : moduleMeta + ' · ' + u.progress + ' ' + done;
         html += '<button type="button" class="hx-card' + (ready ? (locked ? ' is-locked' : '') : ' is-soon') + '" data-go="module:' + m.id + '">' +
             '<span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(m.title)) + '</span>' +
             '<span class="hx-card-meta">' + metaText + '</span></span>' +
             '<span class="hx-status' + (locked ? ' is-locked' : ready ? ' is-done' : '') + '">' + (locked ? u.locked : ready ? u.ready : u.soon) + '</span></button>';
     });
     html += '</div>';
-    html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="all">' + (state.lang === 'ar' ? 'امتحان شامل (30 سؤال عشوائي)' : 'Comprehensive exam (30 random questions)') + '</button></div>';
+    html += '<div class="hx-openpractice"><strong>' + openPracticeLabel() + '</strong><span>' + (state.lang === 'ar' ? 'الملخصات والمشروع والامتحان الشامل متاحة للتدريب من البداية، لكنها لا تفتح الدروس المقفولة.' : 'Summaries, the project and the comprehensive exam are open for practice from the start, but they do not unlock gated lessons.') + '</span></div>';
+    html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="all">' + (state.lang === 'ar' ? 'امتحان شامل تدريبي (30 سؤال عشوائي)' : 'Comprehensive practice exam (30 random questions)') + '</button></div>';
     html += attemptsBlock();
+    html += '<div class="hx-data-actions"><button type="button" class="hx-quiet" data-action="export-progress">' + (state.lang === 'ar' ? 'تصدير التقدم' : 'Export progress') + '</button><label class="hx-quiet hx-import-label">' + (state.lang === 'ar' ? 'استيراد التقدم' : 'Import progress') + '<input type="file" accept="application/json" hidden onchange="window.hxImportProgress(this)"></label><a class="hx-quiet" href="https://github.com/Mohamedgouda23/qa-food-safety/issues" target="_blank" rel="noreferrer">' + (state.lang === 'ar' ? 'أبلغ عن خطأ أو اقترح تحسينًا' : 'Report an error or suggest an improvement') + '</a></div>';
     html += '<div class="hx-reset"><button type="button" class="hx-quiet" data-action="reset">' + u.reset + '</button></div>';
     return html;
 }
@@ -211,7 +295,7 @@ function renderModule(id) {
             html += '<button type="button" class="hx-card' + (open ? '' : ' is-locked') + '"' + (open ? ' data-go="lesson:' + lid + '"' : ' disabled') + '>' +
                 '<span class="hx-card-num">' + (displayIndex(lid) + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(lesson.title)) + '</span>' +
                 '<span class="hx-card-meta">' + (itemsMastered(lid) && !finished ? u.mastered + ' ' + itemsMastered(lid) + ' ' + u.ofItems + ' ' + lesson.quiz.length + ' ' + u.questions : lesson.quiz.length + ' ' + u.questions) + '</span></span>' +
-                '<span class="hx-status' + (finished ? ' is-done' : open ? '' : ' is-locked') + '">' + (finished ? u.done : open ? u.open : u.locked) + '</span></button>';
+                '<span class="hx-status' + (finished ? ' is-done' : open ? '' : ' is-locked') + '">' + (finished ? u.done : open ? openPracticeLabel() : u.locked) + '</span></button>';
         });
         html += '</div>';
     });
@@ -245,11 +329,13 @@ function renderQuiz(id) {
         var picked = state.answers[qi];
         var already = itemDone(id, qi);
         html += '<div class="hx-q"><div class="hx-q-text">' + (qi + 1) + '. ' + esc(t(q.q)) + (already ? '<span class="hx-itemchip">' + u.itemMastered + '</span>' : '') + '</div><div class="hx-opts">';
-        q.opts.forEach(function (opt, oi) {
+        if (!state.optionOrders[qi]) state.optionOrders[qi] = shuffle(q.opts.map(function (_, i) { return i; }));
+        state.optionOrders[qi].forEach(function (oi) {
+            var opt = q.opts[oi];
             var cls = '';
             if (!state.checked) cls = picked === oi ? ' is-picked' : '';
             else cls = oi === q.a ? ' is-right' : (picked === oi ? ' is-wrong' : '');
-            html += '<button type="button" class="hx-opt' + cls + '" data-pick="' + qi + ':' + oi + '"' + (state.checked ? ' disabled' : '') + '><span class="hx-opt-mark"></span><span>' + esc(t(opt)) + '</span></button>';
+            html += '<button type="button" class="hx-opt' + cls + '" data-pick="' + qi + ':' + oi + '"' + (state.checked ? ' disabled' : '') + ' aria-pressed="' + (picked === oi ? 'true' : 'false') + '"><span class="hx-opt-mark"></span><span>' + esc(t(opt)) + '</span></button>';
         });
         html += '</div>';
         if (state.checked) html += '<div class="hx-feedback ' + (picked === q.a ? 'is-right' : 'is-wrong') + '"><div class="hx-feedback-head">' + (picked === q.a ? u.right : u.wrong) + '</div><div>' + u.why + ': ' + esc(t(q.why)) + '</div><div class="hx-feedback-ref">' + u.ref + ': ' + esc(q.ref) + '</div></div>';
@@ -315,13 +401,14 @@ function renderGlossary() {
         '<input class="hx-input hx-gsearch" type="search" placeholder="' + ph + '" oninput="window.hxFilterTerms(this)" aria-label="' + ph + '">' +
         '<div class="hx-terms">' + C.glossary.map(function (g) {
         var hay = [t(g.term), t(g.def), g.src].join(' ');
-        return '<div class="hx-term" data-s="' + esc(hay) + '"><div class="hx-term-name">' + esc(t(g.term)) + '</div><div class="hx-term-def">' + esc(t(g.def)) + '</div><div class="hx-term-src">' + esc(g.src) + '</div></div>';
+        var otherLang = state.lang === 'ar' ? g.term.en : g.term.ar;
+        return '<div class="hx-term" data-s="' + esc(hay + ' ' + otherLang) + '"><div class="hx-term-name">' + esc(t(g.term)) + (otherLang ? ' <span class="hx-term-alt">(' + esc(otherLang) + ')</span>' : '') + '</div><div class="hx-term-def">' + esc(t(g.def)) + '</div><div class="hx-term-src">' + esc(g.src) + '</div></div>';
     }).join('') + '</div>';
 }
 function renderSources() {
     var u = ui();
     return '<h2>' + u.sources + '</h2><div class="hx-terms">' + C.sources.map(function (s) {
-        return '<div class="hx-term"><div class="hx-term-name">' + esc(s.label) + '</div><div class="hx-term-def">' + esc(t(s.title)) + '</div><div class="hx-term-src">' + esc(t(s.citation)) + '</div>' + (s.url ? '<a class="hx-srclink" href="' + esc(s.url) + '" target="_blank" rel="noreferrer">' + esc(s.url) + '</a>' : '') + '</div>';
+        return '<div class="hx-term hx-source"><div class="hx-term-name">' + esc(s.label) + '</div><div class="hx-term-def">' + esc(t(s.title)) + '</div><div class="hx-term-src">' + esc(t(s.citation)) + '</div>' + (s.url ? '<a class="hx-srclink" href="' + esc(s.url) + '" target="_blank" rel="noreferrer">' + (state.lang === 'ar' ? 'افتح المصدر الرسمي' : 'Open the official source') + '</a>' : '') + '</div>';
     }).join('') + '</div>';
 }
 function renderSkills() {
@@ -454,7 +541,7 @@ function render() {
     if (v.name === 'sum') body = v.id ? renderSummary(v.id) : renderSummaryIndex();
     if (v.name === 'review') body = renderReview();
     document.getElementById('main').innerHTML = body;
-    document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.0، محدثة 14 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.0, updated 14 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
+    document.getElementById('foot').textContent = (state.lang === 'ar' ? 'النسخة 1.1، محدثة 15 ديسمبر 2026. المحتوى مبني على CXC 1-1969 تنقيح 2022 و ISO 22000:2018 و ISO 9001:2026 وقرارات هيئة سلامة الغذاء. ' : 'Version 1.1, updated 15 December 2026. Content follows CXC 1-1969 (2022), ISO 22000:2018, ISO 9001:2026 and NFSA decrees. ') + u.saved;
 }
 document.addEventListener('click', function (event) {
     var el = event.target.closest('[data-go],[data-action],[data-pick],[data-rpick],[data-rate],[data-stage],[data-addrow],[data-delrow]');
@@ -501,6 +588,20 @@ document.addEventListener('click', function (event) {
     var action = el.getAttribute('data-action');
     if (!action) return;
     if (action === 'lang') { state.lang = state.lang === 'ar' ? 'en' : 'ar'; store.set('lang', state.lang); return render(); }
+    if (action === 'install') {
+        if (state.installPrompt) { state.installPrompt.prompt(); state.installPrompt.userChoice.then(function () { state.installPrompt = null; render(); }); }
+        return;
+    }
+    if (action === 'preview') { state.preview = !state.preview; store.set('preview', state.preview); return render(); }
+    if (action === 'export-progress') {
+        var payload = { app: 'qa-food-safety', version: 1, exportedAt: new Date().toISOString(), progress: state.progress, items: state.items, skills: state.ratings, passed: state.passed, review: reviewLoad(), attempts: store.get('attempts', []) };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob); link.download = 'qa-food-safety-progress.json';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 2000);
+        return;
+    }
     if (action === 'reset') {
         if (el.dataset.confirm) { state.progress = { done: [] }; state.passed = []; save(); store.set('project.passed', []); delete el.dataset.confirm; render(); }
         else { el.dataset.confirm = '1'; el.textContent = ui().confirm; }
@@ -529,7 +630,7 @@ document.addEventListener('click', function (event) {
         }
         return render();
     }
-    if (action === 'retry') { state.answers = {}; state.checked = false; return render(); }
+    if (action === 'retry') { state.answers = {}; state.checked = false; state.optionOrders = {}; return render(); }
     if (action.indexOf('csv:') === 0) {
         var form = C.forms.filter(function (f) { return f.id === action.slice(4); })[0];
         var blob = new Blob([formCsv(form)], { type: 'text/csv;charset=utf-8' });
@@ -1105,8 +1206,9 @@ function renderExam() {
     if (!e) return '<h2>' + (ar ? 'امتحان' : 'Exam') + '</h2>';
     var scopeName = e.scope === 'all' ? (ar ? 'امتحان شامل على كل التطبيق' : 'Comprehensive exam across the app')
         : (ar ? 'امتحان موديول: ' : 'Module exam: ') + esc(t((C.modules.filter(function (m) { return m.id === e.scope; })[0] || {}).title));
-    var answered = e.items.every(function (_, i) { return e.answers[i] !== undefined; });
-    var html = '<h2>' + scopeName + '</h2>';
+    var answeredCount = e.items.filter(function (_, i) { return e.answers[i] !== undefined; }).length;
+    var answered = answeredCount === e.items.length;
+    var html = '<h2>' + scopeName + '</h2><div class="hx-exam-progress"><span>' + (ar ? 'أجبت عن ' : 'Answered ') + answeredCount + ' ' + (ar ? 'من' : 'of') + ' ' + e.items.length + '</span><span class="hx-progress-line"><span class="hx-progress-fill" style="width:' + Math.round(answeredCount / e.items.length * 100) + '%"></span></span></div>';
     if (e.result) {
         var pct = Math.round(e.result.right / e.result.total * 100);
         html += '<div class="hx-result ' + (pct >= 70 ? 'is-right' : 'is-wrong') + '">' +
@@ -1124,7 +1226,7 @@ function renderExam() {
             if (picked === pos) cls += ' is-picked';
             if (show && pos === it.answer) cls += ' is-right';
             if (show && picked === pos && pos !== it.answer) cls += ' is-wrong';
-            html += '<button type="button" class="' + cls + '" data-pick="' + i + ':' + pos + '">' + esc(t(opt)) + '</button>';
+            html += '<button type="button" class="' + cls + '" data-pick="' + i + ':' + pos + '"' + (show ? ' disabled' : '') + ' aria-pressed="' + (picked === pos ? 'true' : 'false') + '"><span class="hx-opt-mark"></span><span>' + esc(t(opt)) + '</span></button>';
         });
         html += '</div>';
         if (show) {
@@ -1132,7 +1234,7 @@ function renderExam() {
         }
         html += '</div>';
     });
-    if (!e.result) html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam-submit">' + (ar ? 'صحّح الامتحان' : 'Check the exam') + '</button></div>';
+    if (!e.result) html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam-submit"' + (answered ? '' : ' disabled') + '>' + (ar ? 'صحّح الامتحان' : 'Check the exam') + '</button>' + (answered ? '' : '<span class="hx-hint">' + (ar ? 'جاوب على كل الأسئلة الأول.' : 'Answer every question first.') + '</span>') + '</div>';
     else html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="' + e.scope + '">' + (ar ? 'محاولة جديدة' : 'New attempt') + '</button> <button type="button" class="hx-quiet" data-go="home">' + (ar ? 'رجوع' : 'Back') + '</button></div>';
     return html;
 }
@@ -1169,7 +1271,7 @@ function renderSummaryIndex() {
         html += '<button type="button" class="hx-card" data-go="summary:' + m.id + '">' +
             '<span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(m.title)) + '</span>' +
             '<span class="hx-card-meta">' + (data ? (data.points.length + ' ' + u.summaryPoints + ' · ' + data.limits.length + ' ' + u.summaryLimits) : u.soon) + '</span></span>' +
-            '<span class="hx-status">' + u.open + '</span></button>';
+            '<span class="hx-status">' + openPracticeLabel() + '</span></button>';
     });
     html += '</div>';
     return html;
@@ -1256,15 +1358,15 @@ function renderReview() {
     var html = '<h2>' + ui().review + '</h2>';
     html += '<p class="caption">' + (ar ? 'في القائمة: ' : 'In the list: ') + all.length + ' · ' + (ar ? 'مستحق الآن: ' : 'due now: ') + due.length + '</p>';
     html += '<p class="caption">' + ui().reviewHint + '</p>';
-    if (!due.length) return html + '<div class="hx-error"><div class="hx-error-title">' + ui().reviewEmpty + '</div></div>';
+    if (!due.length) return html + '<div class="hx-empty"><div class="hx-error-title">' + ui().reviewEmpty + '</div></div>';
     due.slice(0, 20).forEach(function (r, i) {
         var lesson = C.lessons[lessonIndex(r.lid)];
         if (!lesson) return;
         var q = lesson.quiz[r.qi];
         if (!q) return;
         html += '<div class="hx-q"><div class="hx-q-meta">' + esc(t(lesson.title)) + '</div><div class="hx-q-text">' + (i + 1) + '. ' + esc(t(q.q)) + '</div><div class="hx-opts">';
-        q.opts.forEach(function (opt, oi) {
-            html += '<button type="button" class="hx-opt" data-rpick="' + i + ':' + oi + '">' + esc(t(opt)) + '</button>';
+        shuffle(q.opts.map(function (_, oi) { return oi; })).forEach(function (oi) {
+            html += '<button type="button" class="hx-opt" data-rpick="' + i + ':' + oi + '"><span class="hx-opt-mark"></span><span>' + esc(t(q.opts[oi])) + '</span></button>';
         });
         html += '</div></div>';
     });
@@ -1272,5 +1374,51 @@ function renderReview() {
 }
 
 
+window.hxGlobalSearch = function (el) {
+    var q = (el.value || '').trim().toLowerCase();
+    var box = document.getElementById('hx-search-results');
+    if (!box) return;
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    var lessonHits = C.lessons.filter(function (l) {
+        return [t(l.title), t(l.goal), (l.refs || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 8);
+    var formHits = C.forms.filter(function (f) {
+        return [t(f.title), t(f.purpose), f.ref].join(' ').toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 5);
+    var html = lessonHits.map(function (l) {
+        return '<button type="button" class="hx-card" data-go="lesson:' + l.id + '"><span class="hx-card-num">' + (displayIndex(l.id) + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(l.title)) + '</span><span class="hx-card-meta">' + (state.lang === 'ar' ? 'درس' : 'Lesson') + '</span></span><span class="hx-status">' + (isUnlocked(l.id) ? ui().open : ui().locked) + '</span></button>';
+    }).join('') + formHits.map(function (f) {
+        return '<button type="button" class="hx-card" data-go="form:' + f.id + '"><span class="hx-card-num">F</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(f.title)) + '</span><span class="hx-card-meta">' + esc(f.ref) + '</span></span><span class="hx-status">' + ui().openForm + '</span></button>';
+    }).join('');
+    box.innerHTML = html || '<div class="hx-empty">' + (state.lang === 'ar' ? 'مفيش نتائج مطابقة.' : 'No matching results.') + '</div>';
+};
+window.hxImportProgress = function (input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+        try {
+            var data = JSON.parse(String(reader.result || ''));
+            if (!data || data.app !== 'qa-food-safety') throw new Error('bad file');
+            state.progress = data.progress || { done: [] };
+            state.items = data.items || {};
+            state.ratings = data.skills || {};
+            state.passed = data.passed || [];
+            save(); store.set('items', state.items); store.set('skills', state.ratings); store.set('project.passed', state.passed);
+            if (data.review) reviewSave(data.review);
+            if (data.attempts) store.set('attempts', data.attempts);
+            render();
+            window.alert(state.lang === 'ar' ? 'تم استيراد التقدم بنجاح.' : 'Progress imported successfully.');
+        } catch (e) {
+            window.alert(state.lang === 'ar' ? 'الملف مش صالح لاستيراد التقدم.' : 'That file is not a valid progress export.');
+        }
+    };
+    reader.readAsText(file);
+};
+state.view = viewFromRoute();
+if (!window.location.hash) {
+    var initialRoute = routeFor(state.view);
+    if (window.history && window.history.replaceState) window.history.replaceState(null, '', initialRoute);
+}
 render();
 })();
