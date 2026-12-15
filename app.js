@@ -58,7 +58,7 @@ if (window.EXTRA_GLOSSARY && window.EXTRA_GLOSSARY.length) {
         if (g.term && g.term.ar === 'صلاحية' && g.term.en === 'Validation') g.term.ar = 'التحقق من الصلاحية (Validation)';
         if (g.term && g.term.ar === 'صلاحية' && g.term.en === 'Shelf life') g.term.ar = 'مدة الصلاحية (Shelf life)';
         if (g.def && g.def.ar) g.def.ar = g.def.ar.replace('تتcontrol', 'تتضبط');
-        var key = ((g.term && g.term.ar) || '').trim().toLowerCase();
+        var key = ((g.term && (g.term.en || g.term.ar)) || '').trim().toLowerCase();
         if (seenTerms[key]) return false;
         seenTerms[key] = 1;
         return true;
@@ -175,7 +175,7 @@ function viewFromRoute() {
     var parts = raw.split('/').map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
     var name = parts[0], id = parts[1];
     if (name === 'modules' || name === 'home') return { name: 'home' };
-    if (['review','forms','glossary','sources','skills','project','plan'].indexOf(name) >= 0) return { name: name };
+    if (['review','forms','glossary','sources','skills','project','plan','exam'].indexOf(name) >= 0) return { name: name };
     if (name === 'summary') return id ? { name: 'sum', id: id } : { name: 'sum' };
     if (['module','lesson','quiz','form'].indexOf(name) >= 0 && id) return { name: name, id: id };
     return { name: 'home' };
@@ -257,8 +257,8 @@ function renderHome() {
         var prevLesson = prevId ? C.lessons[lessonIndex(prevId)] : null;
         var questionCount = list.reduce(function (n, l) { return n + l.quiz.length; }, 0);
         var moduleMeta = list.length + ' ' + u.lessons + ' · ' + questionCount + ' ' + u.questions + ' · ' + (state.lang === 'ar' ? 'حوالي ' : 'about ') + moduleMinutes(list) + (state.lang === 'ar' ? ' دقيقة' : ' min');
-        var metaText = !ready ? esc(t(m.summary).slice(0, 120))
-            : locked ? moduleMeta + ' · ' + (state.lang === 'ar' ? 'مقفول — خلّص درس «' : 'Locked - finish "') + esc(t(prevLesson.title)) + (state.lang === 'ar' ? '» الأول' : '" first') + '<br>' + esc(t(m.summary).slice(0, 140))
+        var metaText = !ready ? esc(t(m.summary).slice(0, 120)) + (t(m.summary).length > 120 ? '…' : '')
+            : locked ? moduleMeta + ' · ' + (state.lang === 'ar' ? 'مقفول — خلّص درس «' : 'Locked - finish "') + esc(t(prevLesson.title)) + (state.lang === 'ar' ? '» الأول' : '" first') + '<br>' + esc(t(m.summary).slice(0, 140)) + (t(m.summary).length > 140 ? '…' : '')
             : moduleMeta + ' · ' + u.progress + ' ' + done;
         html += '<button type="button" class="hx-card' + (ready ? (locked ? ' is-locked' : '') : ' is-soon') + '" data-go="module:' + m.id + '">' +
             '<span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(m.title)) + '</span>' +
@@ -402,6 +402,7 @@ function renderGlossary() {
         '<div class="hx-terms">' + C.glossary.map(function (g) {
         var hay = [t(g.term), t(g.def), g.src].join(' ');
         var otherLang = state.lang === 'ar' ? g.term.en : g.term.ar;
+        if (otherLang && t(g.term).toLowerCase().indexOf(String(otherLang).toLowerCase()) >= 0) otherLang = '';
         return '<div class="hx-term" data-s="' + esc(hay + ' ' + otherLang) + '"><div class="hx-term-name">' + esc(t(g.term)) + (otherLang ? ' <span class="hx-term-alt">(' + esc(otherLang) + ')</span>' : '') + '</div><div class="hx-term-def">' + esc(t(g.def)) + '</div><div class="hx-term-src">' + esc(g.src) + '</div></div>';
     }).join('') + '</div>';
 }
