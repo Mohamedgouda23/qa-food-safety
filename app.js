@@ -306,6 +306,14 @@ function renderModule(id) {
     return html;
 }
 
+
+function refText(r) {
+    if (state.lang !== 'en') return r;
+    return String(r).replace(/،/g, ',').replace(/؛/g, ';')
+        .replace(/الأقسام/g, 'Sections').replace(/البنود/g, 'Clauses').replace(/الملحق/g, 'Annex')
+        .replace(/الجزء/g, 'Part').replace(/قرار NFSA/g, 'NFSA Decree').replace(/NFSA قرار/g, 'NFSA Decree')
+        .replace(/قرار/g, 'Decree');
+}
 function renderLocked(id) {
     var u = ui();
     var lesson = C.lessons[lessonIndex(id)];
@@ -324,7 +332,7 @@ function renderLesson(id) {
     var form = C.forms.filter(function (f) { return f.id === lesson.formId; })[0];
     var html = '<button type="button" class="hx-quiet hx-back" data-go="module:' + lesson.module + '">' + u.backModules + '</button>';
     html += '<h2>' + esc(t(lesson.title)) + '</h2><p class="goal">' + esc(t(lesson.goal)) + '</p>';
-    html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(state.lang === 'en' ? r.replace(/،/g, ',').replace(/؛/g, ';') : r) + '</span>'; }).join('') + '</div>';
+    html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(refText(r)) + '</span>'; }).join('') + '</div>';
     html += blocks(lesson.blocks);
     if (typeof EXTRA !== 'undefined' && EXTRA[id]) html += blocks(EXTRA[id]);
     var factoryText = (window.EXTRA_FACTORY && window.EXTRA_FACTORY[id]) || lesson.factory;
@@ -355,7 +363,7 @@ function renderQuiz(id) {
             html += '<button type="button" class="hx-opt' + cls + '" data-pick="' + qi + ':' + oi + '"' + (state.checked ? ' disabled' : '') + ' aria-pressed="' + (picked === oi ? 'true' : 'false') + '"><span class="hx-opt-mark"></span><span>' + esc(t(opt)) + '</span></button>';
         });
         html += '</div>';
-        if (state.checked) html += '<div class="hx-feedback ' + (picked === q.a ? 'is-right' : 'is-wrong') + '"><div class="hx-feedback-head">' + (picked === q.a ? u.right : u.wrong) + '</div><div>' + u.why + ': ' + esc(t(q.why)) + '</div><div class="hx-feedback-ref">' + u.ref + ': ' + esc(q.ref) + '</div></div>';
+        if (state.checked) html += '<div class="hx-feedback ' + (picked === q.a ? 'is-right' : 'is-wrong') + '"><div class="hx-feedback-head">' + (picked === q.a ? u.right : u.wrong) + '</div><div>' + u.why + ': ' + esc(t(q.why)) + '</div><div class="hx-feedback-ref">' + u.ref + ': ' + esc(refText(q.ref)) + '</div></div>';
         html += '</div>';
     });
     html += '</div>';
@@ -382,7 +390,7 @@ function renderForm(id) {
     var u = ui();
     var form = C.forms.filter(function (f) { return f.id === id; })[0];
     var html = '<button type="button" class="hx-quiet hx-back" data-go="forms">' + u.back + '</button>';
-    html += '<h2>' + esc(t(form.title)) + '</h2><p>' + esc(t(form.purpose)) + '</p><div class="caption">' + u.ref + ': ' + esc(form.ref) + '</div>';
+    html += '<h2>' + esc(t(form.title)) + '</h2><p>' + esc(t(form.purpose)) + '</p><div class="caption">' + u.ref + ': ' + esc(refText(form.ref)) + '</div>';
     html += '<div class="hx-formcols"><div class="hx-formcol-head">' + u.columns + '</div>';
     form.columns.forEach(function (c, i) {
         html += '<div class="hx-formcol"><div class="hx-formcol-name">' + (i + 1) + '. ' + esc(t(c)) + '</div>' + (form.example && form.example[i] ? '<div class="hx-formcol-value">' + u.example + ': ' + esc(t(form.example[i])) + '</div>' : '') + '</div>';
@@ -398,7 +406,7 @@ function renderForms() {
     html += '<div class="hx-formlink"><div class="hx-formlink-text">' + u.allXlsxHint + '</div><button type="button" class="hx-primary" data-action="allxlsx">' + u.allXlsx + '</button></div>';
     html += '<div class="hx-list">';
     C.forms.forEach(function (f, i) {
-        html += '<button type="button" class="hx-card" data-go="form:' + f.id + '"><span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(f.title)) + '</span><span class="hx-card-meta">' + esc(f.ref) + '</span></span><span class="hx-status">' + u.openForm + '</span></button>';
+        html += '<button type="button" class="hx-card" data-go="form:' + f.id + '"><span class="hx-card-num">' + (i + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(f.title)) + '</span><span class="hx-card-meta">' + esc(refText(f.ref)) + '</span></span><span class="hx-status">' + u.openForm + '</span></button>';
     });
     return html + '</div>';
 }
@@ -1266,7 +1274,7 @@ function renderExam() {
         });
         html += '</div>';
         if (show) {
-            html += '<div class="hx-why"><strong>' + (ar ? 'الشرح: ' : 'Why: ') + '</strong>' + esc(t(it.q.why)) + '<div class="hx-term-src">' + esc(it.q.ref) + '</div></div>';
+            html += '<div class="hx-why"><strong>' + (ar ? 'الشرح: ' : 'Why: ') + '</strong>' + esc(t(it.q.why)) + '<div class="hx-term-src">' + esc(refText(it.q.ref)) + '</div></div>';
         }
         html += '</div>';
     });
@@ -1424,7 +1432,7 @@ window.hxGlobalSearch = function (el) {
     var html = lessonHits.map(function (l) {
         return '<button type="button" class="hx-card" data-go="lesson:' + l.id + '"><span class="hx-card-num">' + (displayIndex(l.id) + 1) + '</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(l.title)) + '</span><span class="hx-card-meta">' + (state.lang === 'ar' ? 'درس' : 'Lesson') + '</span></span><span class="hx-status">' + (isUnlocked(l.id) ? ui().open : ui().locked) + '</span></button>';
     }).join('') + formHits.map(function (f) {
-        return '<button type="button" class="hx-card" data-go="form:' + f.id + '"><span class="hx-card-num">F</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(f.title)) + '</span><span class="hx-card-meta">' + esc(f.ref) + '</span></span><span class="hx-status">' + ui().openForm + '</span></button>';
+        return '<button type="button" class="hx-card" data-go="form:' + f.id + '"><span class="hx-card-num">F</span><span class="hx-card-body"><span class="hx-card-title">' + esc(t(f.title)) + '</span><span class="hx-card-meta">' + esc(refText(f.ref)) + '</span></span><span class="hx-status">' + ui().openForm + '</span></button>';
     }).join('');
     box.innerHTML = html || '<div class="hx-empty">' + (state.lang === 'ar' ? 'مفيش نتائج مطابقة.' : 'No matching results.') + '</div>';
 };
