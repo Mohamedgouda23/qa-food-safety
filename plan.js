@@ -19,7 +19,7 @@ PLAN_DATA.sections = [
           rows: [
             [pair('اسم المنتج', 'Product name'), pair('جبن موتزاريلا مجهزة للبيتزا، عبوة 2 كجم', 'Pizza-style mozzarella, 2 kg pack'), pair('مواصفة المنتج', 'Product specification')],
             [pair('التركيب', 'Composition'), pair('حليب بقري طازج، ملح، منفحة، بادئات، ماء تمليح', 'Fresh cow milk, salt, rennet, starter cultures, brining water'), pair('تركيبة معتمدة', 'Approved recipe')],
-            [pair('pH', 'pH'), pair('5.2 – 5.6', '5.2 – 5.6'), pair('تحليل معملي لكل دفعة', 'Lab test per batch')],
+            [pair('pH', 'pH'), pair('5.2 – 5.4', '5.2 – 5.4'), pair('تحليل معملي لكل دفعة', 'Lab test per batch')],
             [pair('النشاط المائي', 'Water activity'), pair('0.96 – 0.98', '0.96 – 0.98'), pair('تحليل دوري', 'Periodic test')],
             [pair('الصلاحية', 'Shelf life'), pair('شهر (30 يوم) على 4°م للفريش؛ سنة على -18°م للمجمد', 'One month (30 days) at 4°C fresh; one year at -18°C frozen'), pair('دراسة صلاحية موثقة', 'Documented shelf-life study')],
             [pair('التعبئة', 'Packaging'), pair('عبوة PE 2 كجم، غطاء محكم، غاز معدل اختياري', '2 kg PE pack, tight lid, optional modified atmosphere'), pair('مواصفة التغليف', 'Packaging specification')],

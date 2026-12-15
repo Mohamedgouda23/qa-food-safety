@@ -348,8 +348,8 @@ table.plain th{background:var(--c-surface-2);font-size:var(--fs-xs);font-weight:
 @media(max-width:620px){
   .app{padding-inline:var(--sp-3)}
   .app-head{align-items:flex-start}
-  .hx-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;padding-block:var(--sp-1)}
-  .hx-navlink,.hx-lang{flex:0 0 auto;min-height:40px;padding:var(--sp-1) var(--sp-3);white-space:nowrap;scroll-snap-align:start}
+  .hx-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;padding-block:var(--sp-1)}
+  .hx-navlink,.hx-lang{min-height:40px;padding:var(--sp-1) var(--sp-2);white-space:normal;text-align:center}
   .hx-lang{margin-inline-start:0}
   .hx-card{padding:var(--sp-3)}
   .hx-status{white-space:normal;text-align:center}
@@ -535,7 +535,7 @@ p,li,.hx-term-def,.hx-card-meta,.hx-source,.hx-srclink{text-align:start;overflow
 
 /* Mobile nav scroll affordance */
 @media(max-width:620px){
-  .hx-nav{scrollbar-width:thin;scrollbar-color:var(--c-brand) transparent;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+  .hx-nav{scrollbar-width:auto;-webkit-mask-image:none;mask-image:none}
   .hx-nav::-webkit-scrollbar{display:block;height:4px}
   .hx-nav::-webkit-scrollbar-thumb{background:var(--c-brand);border-radius:999px}
   .hx-nav::-webkit-scrollbar-track{background:transparent}

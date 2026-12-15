@@ -305,13 +305,26 @@ function renderModule(id) {
     html += '<div class="hx-cta"><button type="button" class="hx-primary" data-action="exam" data-scope="' + esc(id) + '">' + (state.lang === 'ar' ? 'امتحان الموديول (15 سؤال عشوائي)' : 'Module exam (15 random questions)') + '</button></div>';
     return html;
 }
+
+function renderLocked(id) {
+    var u = ui();
+    var lesson = C.lessons[lessonIndex(id)];
+    var prev = ORDER[displayIndex(id) - 1];
+    var prevLesson = prev ? C.lessons[lessonIndex(prev)] : null;
+    var html = '<button type="button" class="hx-quiet hx-back" data-go="module:' + lesson.module + '">' + u.backModules + '</button>';
+    html += '<h2>' + esc(t(lesson.title)) + '</h2>';
+    html += '<div class="callout note"><h4>' + u.locked + '</h4><p>' + (state.lang === 'ar' ? 'الدرس ده مقفول لحد ما تخلص الدرس اللي قبله وتعدي اختباره.' : 'This lesson is locked until you finish the previous lesson and pass its quiz.') + (prevLesson ? (state.lang === 'ar' ? ' الدرس المطلوب: «' : ' Required lesson: "') + esc(t(prevLesson.title)) + (state.lang === 'ar' ? '».' : '".') : '') + '</p></div>';
+    if (prev) html += '<div class="hx-cta"><button type="button" class="hx-primary" data-go="lesson:' + prev + '">' + (state.lang === 'ar' ? 'افتح الدرس المطلوب' : 'Open the required lesson') + '</button></div>';
+    return html;
+}
 function renderLesson(id) {
+    if (!isUnlocked(id)) return renderLocked(id);
     var u = ui();
     var lesson = C.lessons[lessonIndex(id)];
     var form = C.forms.filter(function (f) { return f.id === lesson.formId; })[0];
     var html = '<button type="button" class="hx-quiet hx-back" data-go="module:' + lesson.module + '">' + u.backModules + '</button>';
     html += '<h2>' + esc(t(lesson.title)) + '</h2><p class="goal">' + esc(t(lesson.goal)) + '</p>';
-    html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(r) + '</span>'; }).join('') + '</div>';
+    html += '<div class="hx-refs">' + lesson.refs.map(function (r) { return '<span class="hx-ref">' + esc(state.lang === 'en' ? r.replace(/،/g, ',').replace(/؛/g, ';') : r) + '</span>'; }).join('') + '</div>';
     html += blocks(lesson.blocks);
     if (typeof EXTRA !== 'undefined' && EXTRA[id]) html += blocks(EXTRA[id]);
     var factoryText = (window.EXTRA_FACTORY && window.EXTRA_FACTORY[id]) || lesson.factory;
@@ -322,6 +335,7 @@ function renderLesson(id) {
     return html;
 }
 function renderQuiz(id) {
+    if (!isUnlocked(id)) return renderLocked(id);
     var u = ui();
     var lesson = C.lessons[lessonIndex(id)];
     var answered = lesson.quiz.every(function (_, i) { return state.answers[i] !== undefined; });
